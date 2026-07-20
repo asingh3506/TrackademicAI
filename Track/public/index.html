@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Pulse AI Agent</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Marked Library for rendering Markdown -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+
+  <div class="max-w-4xl mx-auto px-4 py-12">
+    <!-- Header -->
+    <div class="text-center mb-10">
+      <h1 class="text-4xl font-extrabold tracking-tight text-white mb-2">🎓 Campus Pulse AI Agent</h1>
+      <p class="text-slate-400">Deep-dive into public student discussions to extract real-time pain points.</p>
+    </div>
+
+    <!-- Input Box -->
+    <div class="flex gap-2 mb-8 max-w-lg mx-auto">
+      <div class="relative flex-1">
+        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500 font-bold">r/</span>
+        <input type="text" id="subredditInput" value="UMD" class="w-full pl-8 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-xl focus:outline-none focus:border-blue-500 text-white font-medium" placeholder="Subreddit (e.g. UMD, UIUC, college)">
+      </div>
+      <button id="searchBtn" class="bg-blue-600 hover:bg-blue-500 font-semibold px-6 py-3 rounded-xl transition-all shadow-lg flex items-center gap-2">
+        <span>Analyze</span>
+      </button>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loader" class="hidden text-center py-12">
+      <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-500 border-t-transparent"></div>
+      <p class="text-slate-400 mt-4 text-sm font-medium">Scraping public forum threads & analyzing with Gemini...</p>
+    </div>
+
+    <!-- Report Output Container -->
+    <div id="reportContainer" class="hidden bg-slate-800 border border-slate-700 rounded-2xl p-8 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-4 mb-6">
+        <h2 id="reportTitle" class="text-2xl font-bold text-blue-400"></h2>
+        <span class="text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full">Live Extraction</span>
+      </div>
+      <div id="reportContent" class="prose prose-invert max-w-none space-y-4 text-slate-300 leading-relaxed"></div>
+    </div>
+  </div>
+
+  <script>
+    const searchBtn = document.getElementById('searchBtn');
+    const input = document.getElementById('subredditInput');
+    const loader = document.getElementById('loader');
+    const reportContainer = document.getElementById('reportContainer');
+    const reportTitle = document.getElementById('reportTitle');
+    const reportContent = document.getElementById('reportContent');
+
+    async function runAnalysis() {
+      const sub = input.value.trim() || 'UMD';
+      
+      // UI Reset
+      loader.classList.remove('hidden');
+      reportContainer.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ subreddit: sub })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          reportTitle.textContent = `r/${data.subreddit} Insights Report`;
+          reportContent.innerHTML = marked.parse(data.analysis);
+          reportContainer.classList.remove('hidden');
+        } else {
+          alert(data.error || 'Failed to generate report.');
+        }
+      } catch (err) {
+        alert('Error connecting to Serverless Agent.');
+      } finally {
+        loader.classList.add('hidden');
+      }
+    }
+
+    searchBtn.addEventListener('click', runAnalysis);
+    input.addEventListener('keypress', (e) => { if (e.key === 'Enter') runAnalysis(); });
+  </script>
+</body>
+</html>
