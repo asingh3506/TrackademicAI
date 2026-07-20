@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studbud — Trackademic</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--p:#EC4899;--pb:#F472B6;--bg:#050508;--card:#0A0A12;--txt:#E8E8F0;--txt2:#6B6B85;--border:rgba(236,72,153,0.15)}
+body{font-family:'JetBrains Mono',monospace;background:var(--bg);color:var(--txt);min-height:100vh}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(236,72,153,0.01) 2px,rgba(236,72,153,0.01) 4px);pointer-events:none;z-index:9999}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px;background:rgba(5,5,8,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.logo{font-size:.95rem;font-weight:800;letter-spacing:3px;text-decoration:none;color:var(--txt)}
+.logo span:first-child{color:#8B5CF6}
+.logo span:last-child{color:#60A5FA}
+.back{font-size:.7rem;color:var(--txt2);text-decoration:none;letter-spacing:1px}.back:hover{color:var(--pb)}
+.agent-badge{background:rgba(236,72,153,0.15);color:var(--pb);border:1px solid rgba(236,72,153,0.3);padding:4px 12px;border-radius:20px;font-size:.65rem;letter-spacing:2px}
+main{padding:100px 32px 60px;max-width:1100px;margin:0 auto}
+.page-header{margin-bottom:40px}
+.page-header h1{font-size:2.2rem;font-weight:800;color:var(--pb);margin-bottom:8px}
+.page-header p{font-size:.82rem;color:var(--txt2);font-family:'Inter',sans-serif;line-height:1.6}
+.controls{display:flex;gap:12px;margin-bottom:32px;flex-wrap:wrap;align-items:center}
+select,input[type=text]{background:var(--card);border:1px solid var(--border);color:var(--txt);font-family:'JetBrains Mono',monospace;font-size:.75rem;padding:8px 14px;border-radius:8px;outline:none}
+select:focus,input[type=text]:focus{border-color:var(--pb)}
+.btn{padding:8px 20px;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:.75rem;font-weight:700;letter-spacing:1px;cursor:pointer;border:none;background:var(--p);color:#fff;transition:all .2s}
+.btn:hover{background:var(--pb)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.chat-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:32px}
+.chat-label{font-size:.65rem;letter-spacing:2px;color:var(--pb);margin-bottom:12px}
+.chat-input-row{display:flex;gap:10px}
+.chat-input{flex:1;background:rgba(236,72,153,0.05);border:1px solid rgba(236,72,153,0.2);color:var(--txt);font-family:'JetBrains Mono',monospace;font-size:.8rem;padding:10px 16px;border-radius:8px;outline:none}
+.chat-input:focus{border-color:var(--pb)}
+.chat-output{margin-top:16px;font-size:.82rem;color:var(--txt);font-family:'Inter',sans-serif;line-height:1.7;min-height:60px;white-space:pre-wrap}
+.section-label{font-size:.65rem;letter-spacing:3px;color:var(--pb);margin-bottom:20px;text-transform:uppercase}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:36px}
+@media(max-width:700px){.two-col{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px}
+.card-title{font-size:.7rem;font-weight:700;color:var(--pb);margin-bottom:14px;letter-spacing:2px;text-transform:uppercase}
+.rmp-search{display:flex;gap:8px;margin-bottom:20px}
+.rmp-search input{flex:1}
+.prof-card{background:rgba(236,72,153,0.04);border:1px solid rgba(236,72,153,0.15);border-radius:10px;padding:16px;margin-bottom:12px;cursor:pointer;transition:border-color .2s}
+.prof-card:hover,.prof-card.active{border-color:var(--pb)}
+.prof-name{font-size:.95rem;font-weight:700;color:var(--txt);margin-bottom:4px}
+.prof-dept{font-size:.7rem;color:var(--txt2);margin-bottom:10px}
+.prof-stats{display:flex;gap:16px;flex-wrap:wrap}
+.prof-stat{text-align:center}
+.prof-stat-val{display:block;font-size:1.4rem;font-weight:800}
+.prof-stat-lbl{font-size:.6rem;color:var(--txt2)}
+.rating-color-5{color:#34D399}
+.rating-color-4{color:#86EFAC}
+.rating-color-3{color:#FCD34D}
+.rating-color-2{color:#FB923C}
+.rating-color-1{color:#F87171}
+.tags-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tag{font-size:.6rem;padding:2px 8px;border-radius:10px;background:rgba(236,72,153,0.1);color:var(--pb);border:1px solid rgba(236,72,153,0.2)}
+.reviews-section{margin-top:14px;border-top:1px solid var(--border);padding-top:14px}
+.review{padding:8px 0;border-bottom:1px solid rgba(236,72,153,0.06);font-size:.75rem}
+.review:last-child{border-bottom:none}
+.review-meta{color:var(--txt2);font-size:.65rem;margin-bottom:4px}
+.review-text{color:var(--txt);font-family:'Inter',sans-serif;line-height:1.5}
+.event-row{padding:10px 0;border-bottom:1px solid rgba(236,72,153,0.08);font-size:.75rem}
+.event-row:last-child{border-bottom:none}
+.event-date{color:var(--pb);font-weight:600;margin-bottom:3px}
+.event-name{color:var(--txt);font-family:'Inter',sans-serif;line-height:1.4;margin-bottom:2px}
+.event-loc{color:var(--txt2);font-size:.65rem}
+.cat-section{margin-bottom:16px}
+.cat-label{font-size:.65rem;letter-spacing:1px;color:var(--txt2);margin-bottom:8px;text-transform:uppercase}
+.deadline-badge{display:inline-block;font-size:.6rem;padding:2px 7px;border-radius:10px;background:rgba(248,113,113,0.1);color:#F87171;border:1px solid rgba(248,113,113,0.2);margin-right:6px}
+.holiday-badge{display:inline-block;font-size:.6rem;padding:2px 7px;border-radius:10px;background:rgba(52,211,153,0.1);color:#34D399;border:1px solid rgba(52,211,153,0.2);margin-right:6px}
+.exam-badge{display:inline-block;font-size:.6rem;padding:2px 7px;border-radius:10px;background:rgba(251,146,60,0.1);color:#FB923C;border:1px solid rgba(251,146,60,0.2);margin-right:6px}
+.status{font-size:.75rem;color:var(--txt2);text-align:center;padding:32px;letter-spacing:1px}
+.error{color:#F87171}
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="index.html"><span>TRACK</span><span>ADEMIC</span></a>
+  <div style="display:flex;align-items:center;gap:16px">
+    <a class="back" href="index.html">← ALL AGENTS</a>
+    <span class="agent-badge">STUDBUD · AGENT_05</span>
+  </div>
+</nav>
+
+<main>
+  <div class="page-header">
+    <h1>STUDBUD</h1>
+    <p>Your always-on academic co-pilot. Look up professors on Rate My Professor, check academic deadlines, and get AI-powered course planning advice.</p>
+  </div>
+
+  <div class="controls">
+    <select id="uniSelect" onchange="onUniChange()">
+      <option value="umd">University of Maryland</option>
+      <option value="osu">Ohio State University</option>
+      <option value="ncsu">NC State University</option>
+      <option value="purdue">Purdue University</option>
+    </select>
+    <span id="statusLine" style="font-size:.65rem;color:var(--txt2)"></span>
+  </div>
+
+  <div class="chat-box">
+    <div class="chat-label">// ASK STUDBUD</div>
+    <div class="chat-input-row">
+      <input class="chat-input" id="chatInput" type="text" placeholder="Should I take CMSC351 with Professor Smith?" onkeydown="if(event.key==='Enter')askAI()">
+      <button class="btn" onclick="askAI()" id="askBtn">ASK AI</button>
+    </div>
+    <div class="chat-output" id="chatOutput"></div>
+  </div>
+
+  <div class="two-col">
+    <!-- RMP Panel -->
+    <div>
+      <div class="section-label">// RATE MY PROFESSOR</div>
+      <div class="card">
+        <div class="card-title">// PROFESSOR LOOKUP</div>
+        <div class="rmp-search">
+          <input type="text" id="profInput" placeholder="Professor last name..." onkeydown="if(event.key==='Enter')searchProf()">
+          <button class="btn" onclick="searchProf()" id="rmpBtn">SEARCH</button>
+        </div>
+        <div id="rmpResults"><div class="status" style="padding:16px">Enter a professor name to search Rate My Professor.</div></div>
+      </div>
+    </div>
+
+    <!-- Calendar Panel -->
+    <div>
+      <div class="section-label">// ACADEMIC CALENDAR</div>
+      <div class="card" id="calendarCard">
+        <div class="card-title">// UPCOMING DEADLINES</div>
+        <div class="status">Loading calendar...</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const API=location.hostname==='localhost'||location.hostname==='127.0.0.1'
+  ?'http://localhost:8000':'https://trackademic.onrender.com';
+let cachedCalendar=null,cachedProfs=[];
+
+function getUni(){return document.getElementById('uniSelect').value}
+
+function onUniChange(){
+  cachedProfs=[];
+  document.getElementById('rmpResults').innerHTML='<div class="status" style="padding:16px">Enter a professor name to search Rate My Professor.</div>';
+  loadCalendar();
+}
+
+async function loadCalendar(){
+  document.getElementById('calendarCard').innerHTML='<div class="card-title">// UPCOMING DEADLINES</div><div class="status">Loading...</div>';
+  try{
+    const res=await fetch(`${API}/api/studbud/public?university_id=${getUni()}`);
+    if(!res.ok)throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    cachedCalendar=data.academic_calendar;
+    renderCalendar(data.academic_calendar);
+    const t=new Date(data.pulled_at);
+    document.getElementById('statusLine').textContent=`UPDATED ${t.toLocaleTimeString()}`;
+  }catch(e){
+    document.getElementById('calendarCard').innerHTML=`<div class="card-title">// CALENDAR</div><div class="status error">⚠ ${esc(e.message)}</div>`;
+  }
+}
+
+function renderCalendar(cal){
+  if(!cal){
+    document.getElementById('calendarCard').innerHTML='<div class="card-title">// CALENDAR</div><div class="status">No academic calendar configured for this university.</div>';
+    return;
+  }
+  const cats=[
+    {key:'deadlines',label:'DEADLINES',badge:'deadline-badge'},
+    {key:'exams',label:'EXAMS & FINALS',badge:'exam-badge'},
+    {key:'holidays',label:'BREAKS & HOLIDAYS',badge:'holiday-badge'},
+    {key:'registration',label:'REGISTRATION',badge:'holiday-badge'},
+  ];
+  let html='<div class="card-title">// UPCOMING EVENTS</div>';
+  for(const {key,label,badge} of cats){
+    const events=(cal.by_category?.[key]||[]).slice(0,4);
+    if(!events.length)continue;
+    html+=`<div class="cat-section"><div class="cat-label"><span class="${badge}">${label}</span></div>`;
+    html+=events.map(e=>`
+      <div class="event-row">
+        <div class="event-date">${esc(e.start)}${e.end&&e.end!==e.start?' → '+esc(e.end):''}</div>
+        <div class="event-name">${esc(e.summary)}</div>
+        ${e.location?`<div class="event-loc">${esc(e.location)}</div>`:''}
+      </div>`).join('');
+    html+='</div>';
+  }
+  if(!html.includes('event-row')){
+    html+='<div class="status" style="padding:16px">No upcoming events found in the next 60 days.</div>';
+  }
+  document.getElementById('calendarCard').innerHTML=html;
+}
+
+async function searchProf(){
+  const name=document.getElementById('profInput').value.trim();
+  if(!name)return;
+  const btn=document.getElementById('rmpBtn');
+  btn.disabled=true;
+  document.getElementById('rmpResults').innerHTML='<div class="status" style="padding:16px">Searching Rate My Professor...</div>';
+  try{
+    const res=await fetch(`${API}/api/studbud/public?university_id=${getUni()}&professor=${encodeURIComponent(name)}`);
+    if(!res.ok)throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    cachedProfs=data.professor_ratings||[];
+    renderProfs(cachedProfs);
+  }catch(e){
+    document.getElementById('rmpResults').innerHTML=`<div class="status error" style="padding:16px">⚠ ${esc(e.message)}</div>`;
+  }
+  btn.disabled=false;
+}
+
+function renderProfs(profs){
+  if(!profs||!profs.length){
+    document.getElementById('rmpResults').innerHTML='<div class="status" style="padding:16px">No professors found. Try a different name or check the university selection.</div>';
+    return;
+  }
+  document.getElementById('rmpResults').innerHTML=profs.map((p,i)=>profCard(p,i)).join('');
+}
+
+function ratingColor(r){
+  if(!r)return'';
+  if(r>=4.5)return'rating-color-5';
+  if(r>=3.5)return'rating-color-4';
+  if(r>=2.5)return'rating-color-3';
+  if(r>=1.5)return'rating-color-2';
+  return'rating-color-1';
+}
+
+function profCard(p,i){
+  const reviews=(p.recent_reviews||[]).slice(0,3).map(r=>`
+    <div class="review">
+      <div class="review-meta">${r.course?esc(r.course)+' · ':''} Quality: ${r.quality||'?'}/5 · Difficulty: ${r.difficulty||'?'}/5 · ${esc(r.date||'')}</div>
+      <div class="review-text">${esc((r.comment||'').slice(0,200))}${(r.comment||'').length>200?'…':''}</div>
+    </div>`).join('');
+  const tags=(p.top_tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
+  const waPercent=p.would_take_again_pct!=null?Math.round(p.would_take_again_pct)+'%':'--';
+  return`<div class="prof-card" onclick="toggleReviews(${i})">
+    <div class="prof-name">${esc(p.name)}</div>
+    <div class="prof-dept">${esc(p.department||'')}</div>
+    <div class="prof-stats">
+      <div class="prof-stat">
+        <span class="prof-stat-val ${ratingColor(p.avg_rating)}">${p.avg_rating!=null?p.avg_rating.toFixed(1):'--'}</span>
+        <span class="prof-stat-lbl">RATING</span>
+      </div>
+      <div class="prof-stat">
+        <span class="prof-stat-val" style="color:var(--txt2)">${p.difficulty!=null?p.difficulty.toFixed(1):'--'}</span>
+        <span class="prof-stat-lbl">DIFFICULTY</span>
+      </div>
+      <div class="prof-stat">
+        <span class="prof-stat-val" style="color:${parseInt(waPercent)>=70?'#34D399':'#FB923C'}">${waPercent}</span>
+        <span class="prof-stat-lbl">TAKE AGAIN</span>
+      </div>
+      <div class="prof-stat">
+        <span class="prof-stat-val" style="color:var(--txt2)">${(p.num_ratings||0).toLocaleString()}</span>
+        <span class="prof-stat-lbl">RATINGS</span>
+      </div>
+    </div>
+    ${tags?`<div class="tags-row">${tags}</div>`:''}
+    <div class="reviews-section" id="reviews-${i}" style="display:none">${reviews||'<div style="font-size:.72rem;color:var(--txt2)">No reviews available.</div>'}</div>
+  </div>`;
+}
+
+function toggleReviews(i){
+  const el=document.getElementById(`reviews-${i}`);
+  el.style.display=el.style.display==='none'?'block':'none';
+}
+
+async function askAI(){
+  const q=document.getElementById('chatInput').value.trim();
+  if(!q)return;
+  const out=document.getElementById('chatOutput');
+  const btn=document.getElementById('askBtn');
+  out.style.color='var(--txt2)';out.textContent='// thinking...';btn.disabled=true;
+  const ctx=JSON.stringify({
+    university:document.getElementById('uniSelect').options[document.getElementById('uniSelect').selectedIndex].text,
+    professors:cachedProfs.slice(0,3).map(p=>({name:p.name,dept:p.department,rating:p.avg_rating,difficulty:p.difficulty,would_take_again_pct:p.would_take_again_pct,top_tags:p.top_tags})),
+    upcoming_deadlines:(cachedCalendar?.by_category?.deadlines||[]).slice(0,5).map(e=>({date:e.start,event:e.summary})),
+    upcoming_exams:(cachedCalendar?.by_category?.exams||[]).slice(0,5).map(e=>({date:e.start,event:e.summary})),
+  });
+  try{
+    const res=await fetch(`${API}/gemini`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      model:'gemini-2.0-flash-lite',
+      contents:[{parts:[{text:`You are Studbud, an academic advisor AI agent for university students.\n\nData available:\n${ctx}\n\nStudent question: ${q}\n\nGive specific, practical academic advice based on the data. Be direct and helpful. If you have professor ratings data, use it to give concrete recommendations.`}]}]
+    })});
+    const data=await res.json();
+    const text=data?.candidates?.[0]?.content?.parts?.[0]?.text||'No response.';
+    out.style.color='';out.textContent=text;
+  }catch(e){out.style.color='#F87171';out.textContent=`Error: ${e.message}`;}
+  btn.disabled=false;
+}
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+(function(){
+  const uni=new URLSearchParams(location.search).get('uni')||localStorage.getItem('trackademic_uni')||'umd';
+  document.getElementById('uniSelect').value=uni;
+  loadCalendar();
+})();
+</script>
+</body>
+</html>

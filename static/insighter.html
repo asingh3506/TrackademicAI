@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Insighter — Trackademic</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--p:#7C3AED;--pb:#8B5CF6;--a:#3B82F6;--bg:#050508;--card:#0A0A12;--card-h:#111120;--txt:#E8E8F0;--txt2:#6B6B85;--border:rgba(124,58,237,0.15)}
+body{font-family:'JetBrains Mono',monospace;background:var(--bg);color:var(--txt);min-height:100vh}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(124,58,237,0.01) 2px,rgba(124,58,237,0.01) 4px);pointer-events:none;z-index:9999}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px;background:rgba(5,5,8,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.logo{font-size:.95rem;font-weight:800;letter-spacing:3px;text-decoration:none;color:var(--txt)}
+.logo span:first-child{color:var(--pb)}
+.logo span:last-child{color:#60A5FA}
+.back{font-size:.7rem;color:var(--txt2);text-decoration:none;letter-spacing:1px}
+.back:hover{color:var(--pb)}
+.agent-badge{background:rgba(124,58,237,0.15);color:var(--pb);border:1px solid rgba(124,58,237,0.3);padding:4px 12px;border-radius:20px;font-size:.65rem;letter-spacing:2px}
+
+main{padding:100px 32px 60px;max-width:1100px;margin:0 auto}
+.page-header{margin-bottom:40px}
+.page-header h1{font-size:2.2rem;font-weight:800;color:var(--pb);margin-bottom:8px}
+.page-header p{font-size:.82rem;color:var(--txt2);font-family:'Inter',sans-serif;line-height:1.6}
+
+.controls{display:flex;gap:12px;margin-bottom:32px;flex-wrap:wrap;align-items:center}
+select,input{background:var(--card);border:1px solid var(--border);color:var(--txt);font-family:'JetBrains Mono',monospace;font-size:.75rem;padding:8px 14px;border-radius:8px;outline:none}
+select:focus,input:focus{border-color:var(--pb)}
+.btn{padding:8px 20px;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:.75rem;font-weight:700;letter-spacing:1px;cursor:pointer;border:none;background:var(--p);color:#fff;transition:all .2s}
+.btn:hover{background:var(--pb)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+.chat-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:32px}
+.chat-label{font-size:.65rem;letter-spacing:2px;color:var(--pb);margin-bottom:12px}
+.chat-input-row{display:flex;gap:10px}
+.chat-input{flex:1;background:rgba(124,58,237,0.05);border:1px solid rgba(124,58,237,0.2);color:var(--txt);font-family:'JetBrains Mono',monospace;font-size:.8rem;padding:10px 16px;border-radius:8px;outline:none}
+.chat-input:focus{border-color:var(--pb)}
+.chat-output{margin-top:16px;font-size:.82rem;color:var(--txt);font-family:'Inter',sans-serif;line-height:1.7;min-height:60px;white-space:pre-wrap}
+.chat-output.loading{color:var(--txt2)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-bottom:32px}
+.section-label{font-size:.65rem;letter-spacing:3px;color:var(--pb);margin-bottom:20px;text-transform:uppercase}
+
+.problem-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;transition:border-color .2s}
+.problem-card:hover{border-color:var(--pb)}
+.problem-name{font-size:.8rem;font-weight:700;color:var(--pb);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px}
+.notoriety-bar{height:4px;background:rgba(124,58,237,0.1);border-radius:2px;margin-bottom:10px;overflow:hidden}
+.notoriety-fill{height:100%;background:linear-gradient(90deg,var(--p),var(--pb));border-radius:2px;transition:width .6s ease}
+.notoriety-label{font-size:.65rem;color:var(--txt2);margin-bottom:10px}
+.testimony{font-size:.75rem;color:var(--txt2);font-family:'Inter',sans-serif;line-height:1.5;margin-bottom:6px;padding-left:10px;border-left:2px solid rgba(124,58,237,0.2)}
+
+.post-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;transition:border-color .2s}
+.post-card:hover{border-color:var(--pb)}
+.post-meta{font-size:.62rem;color:var(--txt2);margin-bottom:8px}
+.post-title{font-size:.82rem;font-weight:600;color:var(--txt);line-height:1.4;margin-bottom:8px;font-family:'Inter',sans-serif}
+.post-title a{color:inherit;text-decoration:none}
+.post-title a:hover{color:var(--pb)}
+.post-stats{font-size:.65rem;color:var(--txt2)}
+.post-stats span{margin-right:12px}
+
+.news-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.news-source{font-size:.62rem;color:var(--pb);letter-spacing:1px;text-transform:uppercase}
+.news-title{font-size:.82rem;font-family:'Inter',sans-serif;line-height:1.4}
+.news-title a{color:var(--txt);text-decoration:none}
+.news-title a:hover{color:var(--pb)}
+.news-date{font-size:.62rem;color:var(--txt2)}
+
+.status{font-size:.75rem;color:var(--txt2);text-align:center;padding:48px;letter-spacing:1px}
+.error{color:#F87171}
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="index.html"><span>TRACK</span><span>ADEMIC</span></a>
+  <div style="display:flex;align-items:center;gap:16px">
+    <a class="back" href="index.html">← ALL AGENTS</a>
+    <span class="agent-badge">INSIGHTER · AGENT_01</span>
+  </div>
+</nav>
+
+<main>
+  <div class="page-header">
+    <h1>INSIGHTER</h1>
+    <p>Live campus intelligence — what students are actually talking about, ranked by notoriety. Pulls Reddit, student newspaper, and official news in real time.</p>
+  </div>
+
+  <div class="controls">
+    <select id="uniSelect" onchange="loadData()">
+      <option value="umd">University of Maryland</option>
+      <option value="osu">Ohio State University</option>
+      <option value="ncsu">NC State University</option>
+      <option value="purdue">Purdue University</option>
+    </select>
+    <button class="btn" onclick="loadData()" id="refreshBtn">↻ REFRESH</button>
+    <span id="statusLine" style="font-size:.65rem;color:var(--txt2)"></span>
+  </div>
+
+  <div class="chat-box">
+    <div class="chat-label">// ASK INSIGHTER</div>
+    <div class="chat-input-row">
+      <input class="chat-input" id="chatInput" type="text" placeholder="What are students complaining about most?" onkeydown="if(event.key==='Enter')askAI()">
+      <button class="btn" onclick="askAI()" id="askBtn">ASK AI</button>
+    </div>
+    <div class="chat-output" id="chatOutput"></div>
+  </div>
+
+  <div class="section-label">// CAMPUS ISSUES BY NOTORIETY</div>
+  <div class="grid" id="problemsGrid"><div class="status">Loading campus data...</div></div>
+
+  <div class="section-label" style="margin-top:40px">// TOP REDDIT POSTS</div>
+  <div class="grid" id="postsGrid"><div class="status">Loading posts...</div></div>
+
+  <div class="section-label" style="margin-top:40px">// NEWS FEED</div>
+  <div id="newsFeed"><div class="status">Loading news...</div></div>
+</main>
+
+<script>
+const API = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+  ? 'http://localhost:8000'
+  : 'https://trackademic.onrender.com';
+
+let cachedData = null;
+
+function getUni() {
+  return document.getElementById('uniSelect').value;
+}
+
+async function loadData() {
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  document.getElementById('statusLine').textContent = 'FETCHING...';
+  document.getElementById('problemsGrid').innerHTML = '<div class="status">Loading campus data...</div>';
+  document.getElementById('postsGrid').innerHTML = '<div class="status">Loading posts...</div>';
+  document.getElementById('newsFeed').innerHTML = '<div class="status">Loading news...</div>';
+
+  try {
+    const res = await fetch(`${API}/api/insighter?university_id=${getUni()}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    cachedData = await res.json();
+    renderProblems(cachedData.reddit);
+    renderPosts(cachedData.reddit);
+    renderNews(cachedData.news_feed);
+    const t = new Date(cachedData.pulled_at);
+    document.getElementById('statusLine').textContent = `UPDATED ${t.toLocaleTimeString()}`;
+  } catch(e) {
+    document.getElementById('problemsGrid').innerHTML = `<div class="status error">⚠ ${e.message}<br><br>Make sure the Trackademic backend is running at ${API}</div>`;
+    document.getElementById('statusLine').textContent = 'ERROR';
+  }
+  btn.disabled = false;
+}
+
+function renderProblems(reddit) {
+  if (!reddit || !reddit.problems) {
+    document.getElementById('problemsGrid').innerHTML = '<div class="status">No Reddit data available for this university.</div>';
+    return;
+  }
+  const probs = Object.entries(reddit.problems)
+    .filter(([,v]) => v.notoriety > 0)
+    .sort(([,a],[,b]) => b.notoriety - a.notoriety);
+
+  document.getElementById('problemsGrid').innerHTML = probs.map(([name, data]) => `
+    <div class="problem-card">
+      <div class="problem-name">${name.replace(/_/g,' ')}</div>
+      <div class="notoriety-bar"><div class="notoriety-fill" style="width:${data.notoriety}%"></div></div>
+      <div class="notoriety-label">NOTORIETY SCORE: ${data.notoriety}/100 · ${data.post_count} posts</div>
+      ${(data.testimonies||[]).slice(0,3).map(t=>`<div class="testimony">"${esc(t)}"</div>`).join('')}
+    </div>
+  `).join('') || '<div class="status">No campus issues detected.</div>';
+}
+
+function renderPosts(reddit) {
+  if (!reddit || !reddit.top_posts) {
+    document.getElementById('postsGrid').innerHTML = '<div class="status">No posts available.</div>';
+    return;
+  }
+  document.getElementById('postsGrid').innerHTML = (reddit.top_posts||[]).slice(0,9).map(p => `
+    <div class="post-card">
+      <div class="post-meta">r/${esc(p.subreddit||'')} · ${esc(p.author||'')}</div>
+      <div class="post-title"><a href="${esc(p.url||'#')}" target="_blank">${esc(p.title)}</a></div>
+      <div class="post-stats">
+        <span>▲ ${(p.score||0).toLocaleString()}</span>
+        <span>💬 ${(p.num_comments||0).toLocaleString()}</span>
+        <span style="color:${(p.upvote_ratio||0)>=0.8?'#34D399':'#FB923C'}">${Math.round((p.upvote_ratio||0)*100)}% up</span>
+      </div>
+    </div>
+  `).join('') || '<div class="status">No posts found.</div>';
+}
+
+function renderNews(items) {
+  if (!items || !items.length) {
+    document.getElementById('newsFeed').innerHTML = '<div class="status">No news feeds configured for this university.</div>';
+    return;
+  }
+  document.getElementById('newsFeed').innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">` +
+    items.slice(0,12).map(item => `
+      <div class="news-item">
+        <div class="news-source">${esc(item.source||'NEWS')}</div>
+        <div class="news-title"><a href="${esc(item.link||'#')}" target="_blank">${esc(item.title)}</a></div>
+        <div class="news-date">${esc(item.published||'')}</div>
+      </div>
+    `).join('') + `</div>`;
+}
+
+async function askAI() {
+  const q = document.getElementById('chatInput').value.trim();
+  if (!q) return;
+  const out = document.getElementById('chatOutput');
+  const btn = document.getElementById('askBtn');
+  out.className = 'chat-output loading';
+  out.textContent = '// thinking...';
+  btn.disabled = true;
+
+  const context = cachedData ? JSON.stringify({
+    university: cachedData.university,
+    problems: cachedData.reddit?.problems,
+    top_posts: (cachedData.reddit?.top_posts||[]).slice(0,5).map(p=>({title:p.title,score:p.score})),
+    news_headlines: (cachedData.news_feed||[]).slice(0,5).map(n=>n.title),
+  }) : 'No data loaded yet.';
+
+  try {
+    const res = await fetch(`${API}/gemini`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'gemini-2.0-flash-lite',
+        contents:[{parts:[{text:`You are Insighter, a campus intelligence AI agent.\n\nLive campus data:\n${context}\n\nStudent question: ${q}\n\nAnswer concisely based on the live data. Be direct and helpful.`}]}]
+      })
+    });
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response.';
+    out.className = 'chat-output';
+    out.textContent = text;
+  } catch(e) {
+    out.className = 'chat-output error';
+    out.textContent = `Error: ${e.message}`;
+  }
+  btn.disabled = false;
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// init
+(function(){
+  const uni = new URLSearchParams(location.search).get('uni') || localStorage.getItem('trackademic_uni') || 'umd';
+  document.getElementById('uniSelect').value = uni;
+  loadData();
+})();
+</script>
+</body>
+</html>
