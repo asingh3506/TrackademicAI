@@ -1,0 +1,136 @@
+{
+  "universities": [
+    {
+      "id": "umd",
+      "name": "University of Maryland",
+      "short_name": "UMD",
+      "location": { "lat": 38.9869, "lng": -76.9426, "city": "College Park", "state": "MD" },
+      "canvas_url": "https://umd.instructure.com",
+      "reddit": "UMD",
+      "newspaper_rss": [
+        "https://dbknews.com/feed/"
+      ],
+      "news_rss": [
+        "https://umd.edu/rss.xml"
+      ],
+      "transloc_agency_id": "347",
+      "gtfs_url": "https://www.wmata.com/schedules/gtfs/google_transit.zip",
+      "nutrislice_subdomain": "umd",
+      "clery_url": "https://www.dpss.umd.edu/clery-act/daily-crime-log",
+      "clery_format": "html",
+      "parking_url": "https://transportation.umd.edu/parking/availability",
+      "parking_format": "html",
+      "academic_calendar_ics": "https://registrar.umd.edu/calendars/academic-calendar.ics",
+      "rmp_school_id": "U2Nob29sLTExMzI=",
+      "places_lat": 38.9869,
+      "places_lng": -76.9426,
+      "owm_lat": 38.9869,
+      "owm_lng": -76.9426
+    },
+    {
+      "id": "osu",
+      "name": "Ohio State University",
+      "short_name": "OSU",
+      "location": { "lat": 40.0067, "lng": -83.0305, "city": "Columbus", "state": "OH" },
+      "canvas_url": "https://osu.instructure.com",
+      "reddit": "OSU",
+      "newspaper_rss": [
+        "https://www.thelantern.com/feed/"
+      ],
+      "news_rss": [
+        "https://news.osu.edu/feed/"
+      ],
+      "transloc_agency_id": null,
+      "gtfs_url": "https://www.cota.com/about/developer-resources/gtfs/",
+      "nutrislice_subdomain": "ohiostate",
+      "clery_url": "https://dps.osu.edu/statistics/daily-crime-log",
+      "clery_format": "html",
+      "parking_url": "https://facilities.osu.edu/parking",
+      "parking_format": "html",
+      "academic_calendar_ics": null,
+      "rmp_school_id": "U2Nob29sLTEyMzI=",
+      "places_lat": 40.0067,
+      "places_lng": -83.0305,
+      "owm_lat": 40.0067,
+      "owm_lng": -83.0305
+    },
+    {
+      "id": "ncsu",
+      "name": "NC State University",
+      "short_name": "NCSU",
+      "location": { "lat": 35.7848, "lng": -78.6824, "city": "Raleigh", "state": "NC" },
+      "canvas_url": "https://ncsu.instructure.com",
+      "reddit": "NCSU",
+      "newspaper_rss": [
+        "https://www.technicianonline.com/search/?f=rss"
+      ],
+      "news_rss": [
+        "https://news.ncsu.edu/feed/"
+      ],
+      "transloc_agency_id": "347",
+      "gtfs_url": null,
+      "nutrislice_subdomain": "ncstate",
+      "clery_url": "https://ure.dasa.ncsu.edu/clery-compliance/",
+      "clery_format": "html",
+      "parking_url": "https://transportation.ncsu.edu/parking",
+      "parking_format": "html",
+      "academic_calendar_ics": null,
+      "rmp_school_id": "U2Nob29sLTU5OQ==",
+      "places_lat": 35.7848,
+      "places_lng": -78.6824,
+      "owm_lat": 35.7848,
+      "owm_lng": -78.6824
+    },
+    {
+      "id": "purdue",
+      "name": "Purdue University",
+      "short_name": "Purdue",
+      "location": { "lat": 40.4259, "lng": -86.9081, "city": "West Lafayette", "state": "IN" },
+      "canvas_url": "https://purdue.instructure.com",
+      "reddit": "Purdue",
+      "newspaper_rss": [
+        "https://www.purdueexponent.org/feed/"
+      ],
+      "news_rss": [
+        "https://www.purdue.edu/purdue/news/rss.xml"
+      ],
+      "transloc_agency_id": "348",
+      "gtfs_url": null,
+      "nutrislice_subdomain": "purdue",
+      "clery_url": "https://www.purdue.edu/securepurdue/clery/",
+      "clery_format": "html",
+      "parking_url": "https://www.purdue.edu/parking/",
+      "parking_format": "html",
+      "academic_calendar_ics": null,
+      "rmp_school_id": "U2Nob29sLTc4Mg==",
+      "places_lat": 40.4259,
+      "places_lng": -86.9081,
+      "owm_lat": 40.4259,
+      "owm_lng": -86.9081
+    },
+    {
+      "id": "custom",
+      "name": "Custom University",
+      "short_name": "CUSTOM",
+      "location": { "lat": 0, "lng": 0, "city": "", "state": "" },
+      "canvas_url": "",
+      "reddit": "",
+      "newspaper_rss": [],
+      "news_rss": [],
+      "transloc_agency_id": null,
+      "gtfs_url": null,
+      "nutrislice_subdomain": null,
+      "clery_url": null,
+      "clery_format": "html",
+      "parking_url": null,
+      "parking_format": "html",
+      "academic_calendar_ics": null,
+      "rmp_school_id": null,
+      "places_lat": 0,
+      "places_lng": 0,
+      "owm_lat": 0,
+      "owm_lng": 0,
+      "_note": "Copy this entry and fill in your university's details"
+    }
+  ]
+}
