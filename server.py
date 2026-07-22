@@ -1,586 +1,412 @@
 """
-server.py — Trackademic FastAPI backend
-Canvas credentials prompted at startup, held in memory only, never written to disk.
-GEMINI_API_KEY read from environment only.
+Trackademic server — FastAPI + local Ollama (phi3:mini).
+No external AI API. Runs entirely on your machine.
 
-Canvas endpoints:
-  GET /courses  /assignments  /assignments/upcoming  /announcements  /grades  /files  /summary  /toc
-  POST /refresh /gemini
-
-Public agent endpoints (no auth):
-  GET /api/health
-  GET /api/universities
-  GET /api/insighter?university_id=umd
-  GET /api/navigatrix?university_id=umd
-  GET /api/nutrify?university_id=umd
-  GET /api/niteguide?university_id=umd
-  GET /api/studbud/public?university_id=umd&professor=Smith
-  POST /api/studbud/canvas  (uses Canvas credentials)
+Start: python server.py
+Visit: http://localhost:8000
 """
-
-import asyncio
-import getpass
-import json
-import os
-import html as html_lib
-from datetime import datetime, timezone, timedelta
-from io import BytesIO
+import asyncio, json, os
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
 import httpx
 import uvicorn
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pypdf import PdfReader
-from pptx import Presentation
 
-from scraper import scrape_all
-
-# --- Adapters ---
-from adapters.reddit_adapter import build_insighter_report
+from adapters.reddit_adapter import fetch_top
 from adapters.rss_adapter import fetch_multiple_feeds
-from adapters.gtfs_adapter import fetch_gtfs_static, fetch_gtfs_realtime
-from adapters.transloc_adapter import fetch_routes, fetch_vehicles, fetch_stops
+from adapters.nlp_adapter import extract_grievances, extract_testimonies, sentiment
+from adapters.ollama_adapter import stream_chat, is_available, SYSTEM_PROMPTS
 from adapters.weather_adapter import fetch_weather
 from adapters.nutrislice_adapter import fetch_all_menus_today
-from adapters.usda_adapter import enrich_menu_items
-from adapters.clery_adapter import fetch_clery_log_html, fetch_clery_log_json, analyze_incidents
-from adapters.places_adapter import find_campus_services
-from adapters.rmp_adapter import search_school, search_professor
+from adapters.clery_adapter import fetch_clery_log_html, analyze_incidents
+from adapters.rmp_adapter import search_professor
 from adapters.ical_adapter import fetch_academic_calendar
-from adapters.parking_adapter import fetch_parking_info
+from adapters.niche_adapter import fetch_reviews
 
-# --- University config ---
+# ── university config ──────────────────────────────────────────────────────────
 _UNIS_PATH = Path(__file__).parent / "universities.json"
-_UNIS: dict[str, dict] = {}
 with open(_UNIS_PATH) as f:
-    for u in json.load(f)["universities"]:
-        _UNIS[u["id"]] = u
+    _UNI_LIST = json.load(f)["universities"]
+_UNIS = {u["id"]: u for u in _UNI_LIST}
+
+_STATIC = Path(__file__).parent / "static"
+
+# ── app ────────────────────────────────────────────────────────────────────────
+app = FastAPI(title="Trackademic", version="3.0.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.mount("/static", StaticFiles(directory=str(_STATIC)), name="static")
 
 
-def _uni(university_id: str) -> dict:
-    u = _UNIS.get(university_id)
-    if not u:
-        raise HTTPException(status_code=404, detail=f"Unknown university: '{university_id}'. Use /api/universities to list available IDs.")
-    return u
+def _uni(uid: str) -> dict:
+    if uid not in _UNIS:
+        raise HTTPException(404, f"Unknown university id: {uid}")
+    return _UNIS[uid]
 
 
-# --- FastAPI app ---
-app = FastAPI(
-    title="Trackademic",
-    description="Serves your Canvas data to AI agents. Deploy once, configure per university.",
-    version="2.0.0",
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-_static_dir = os.path.join(os.path.dirname(__file__), "static")
-app.mount("/static", StaticFiles(directory=_static_dir), name="static")
-
-# --- In-memory Canvas cache ---
-_cache: dict = {}
-_cache_time: Optional[datetime] = None
-_credentials: dict = {}
-CACHE_TTL_MINUTES = 30
-
-
-def _is_cache_fresh() -> bool:
-    if not _cache or not _cache_time:
-        return False
-    return datetime.utcnow() - _cache_time < timedelta(minutes=CACHE_TTL_MINUTES)
-
-
-def paginate(data: list, page: int, limit: int) -> dict:
-    start = (page - 1) * limit
-    return {
-        "page": page,
-        "limit": limit,
-        "total_items": len(data),
-        "total_pages": (len(data) + limit - 1) // limit,
-        "data": data[start: start + limit],
-    }
-
-
-async def _ensure_data(force: bool = False):
-    global _cache, _cache_time
-    if not force and _is_cache_fresh():
-        return
-    if not _credentials:
-        raise HTTPException(status_code=401, detail="Canvas credentials not loaded. Start server with --scrape flag.")
-    print("[*] Running Canvas scraper...")
-    data = await scrape_all(_credentials["username"], _credentials["password"])
-    if "error" in data:
-        raise HTTPException(status_code=401, detail=data["error"])
-    _cache = data
-    _cache_time = datetime.utcnow()
-    print(f"[*] Cache refreshed at {_cache_time.isoformat()}Z")
-
-
-# =========================================================
-# Static / root
-# =========================================================
-
-@app.on_event("startup")
-async def startup_event():
-    print("\n[*] Trackademic is live at http://localhost:8000\n")
-
-
+# ── pages ─────────────────────────────────────────────────────────────────────
 @app.get("/")
-async def homepage():
-    return FileResponse(os.path.join(_static_dir, "index.html"), media_type="text/html")
+async def index():
+    return FileResponse(_STATIC / "index.html", headers={"Cache-Control": "no-cache"})
 
 
-@app.get("/robots.txt")
-async def robots():
-    return FileResponse(os.path.join(_static_dir, "robots.txt"), media_type="text/plain")
-
-
-# =========================================================
-# Gemini proxy
-# =========================================================
-
-@app.post("/gemini")
-async def gemini_proxy(request: Request):
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        raise HTTPException(status_code=500, detail="GEMINI_API_KEY not set on server")
-    body = await request.json()
-    model = body.pop("model", "gemini-2.0-flash-lite")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        resp = await client.post(url, json=body)
-    return JSONResponse(status_code=resp.status_code, content=resp.json())
-
-
-# =========================================================
-# Public API — no Canvas credentials needed
-# =========================================================
-
-@app.get("/api/health")
-async def health():
-    return {
-        "status": "ok",
-        "cache_fresh": _is_cache_fresh(),
-        "last_scraped": _cache_time.isoformat() + "Z" if _cache_time else None,
-        "universities": list(_UNIS.keys()),
-    }
-
-
+# ── university list ────────────────────────────────────────────────────────────
 @app.get("/api/universities")
-async def list_universities():
-    return {
-        "count": len(_UNIS),
-        "universities": [
-            {
-                "id": u["id"],
-                "name": u["name"],
-                "short_name": u["short_name"],
-                "city": u["location"]["city"],
-                "state": u["location"]["state"],
-            }
-            for u in _UNIS.values()
-        ],
-    }
+async def universities():
+    return [{"id": u["id"], "name": u["name"], "short": u["short"],
+              "city": u["city"], "state": u["state"],
+              "transit_url": u.get("transit_url"),
+              "parking_url": u.get("parking_url"),
+              "campus_map_url": u.get("campus_map_url")} for u in _UNI_LIST]
 
 
+# ── insighter: analyze ─────────────────────────────────────────────────────────
 @app.get("/api/insighter")
-async def insighter(university_id: str = Query("umd")):
-    """
-    Aggregates Reddit + RSS news for a university campus.
-    Data: Reddit public JSON API, student newspaper RSS, university news RSS.
-    """
+async def insighter(university_id: str = "umd"):
     u = _uni(university_id)
-    tasks = []
 
-    if u.get("reddit"):
-        tasks.append(build_insighter_report(u["reddit"]))
-    else:
-        tasks.append(asyncio.sleep(0))
+    # Run Reddit scrape + Niche reviews + RSS in parallel
+    rss_urls = u.get("newspaper_rss", [])
 
-    rss_urls = u.get("newspaper_rss", []) + u.get("news_rss", [])
-    if rss_urls:
-        tasks.append(fetch_multiple_feeds(rss_urls))
-    else:
-        tasks.append(asyncio.sleep(0))
+    async def _reddit():
+        if not u.get("reddit"):
+            return []
+        posts = []
+        for tf in ["month", "week"]:
+            try:
+                posts += await fetch_top(u["reddit"], timeframe=tf, limit=100)
+            except Exception:
+                pass
+        seen, unique = set(), []
+        for p in posts:
+            if p.get("id") not in seen:
+                seen.add(p.get("id"))
+                unique.append(p)
+        return unique
 
-    results = await asyncio.gather(*tasks, return_exceptions=True)
-    reddit_data = results[0] if not isinstance(results[0], Exception) else {}
-    rss_items = results[1] if not isinstance(results[1], Exception) else []
+    async def _niche():
+        try:
+            return await fetch_reviews(
+                niche_slug=u.get("niche_slug", ""),
+                max_reviews=30,
+                university_name=u["name"],
+                subreddit=u.get("reddit", ""),
+            )
+        except Exception:
+            return []
 
-    return {
-        "university": u["name"],
-        "reddit": reddit_data,
-        "news_feed": rss_items[:30],
-        "pulled_at": datetime.utcnow().isoformat() + "Z",
-    }
+    async def _rss():
+        if not rss_urls:
+            return []
+        try:
+            return await fetch_multiple_feeds(rss_urls, max_items=20)
+        except Exception:
+            return []
 
+    try:
+        reddit_posts, niche_reviews, news = await asyncio.wait_for(
+            asyncio.gather(_reddit(), _niche(), _rss()),
+            timeout=14.0
+        )
+    except asyncio.TimeoutError:
+        reddit_posts, niche_reviews, news = [], [], []
 
-@app.get("/api/navigatrix")
-async def navigatrix(university_id: str = Query("umd")):
-    """
-    Campus transit + weather + parking.
-    Data: GTFS static, Transloc real-time, NOAA NWS weather, parking scraper.
-    """
-    u = _uni(university_id)
-    lat, lng = u["location"]["lat"], u["location"]["lng"]
-    owm_key = os.environ.get("OWM_API_KEY")
-
-    tasks: list = [fetch_weather(lat, lng, owm_key)]
-
-    if u.get("gtfs_url"):
-        tasks.append(fetch_gtfs_static(u["gtfs_url"]))
-    else:
-        tasks.append(asyncio.sleep(0))
-
-    if u.get("transloc_agency_id"):
-        aid = u["transloc_agency_id"]
-        tasks.append(fetch_routes(aid))
-        tasks.append(fetch_vehicles(aid))
-    else:
-        tasks.append(asyncio.sleep(0))
-        tasks.append(asyncio.sleep(0))
-
-    if u.get("parking_url"):
-        tasks.append(fetch_parking_info(u["parking_url"], u.get("parking_format") == "json"))
-    else:
-        tasks.append(asyncio.sleep(0))
-
-    results = await asyncio.gather(*tasks, return_exceptions=True)
-
-    def _ok(r):
-        return r if not isinstance(r, (Exception, type(None))) else None
-
-    return {
-        "university": u["name"],
-        "weather": _ok(results[0]),
-        "gtfs": _ok(results[1]),
-        "transloc_routes": _ok(results[2]),
-        "transloc_vehicles": _ok(results[3]),
-        "parking": _ok(results[4]),
-        "pulled_at": datetime.utcnow().isoformat() + "Z",
-    }
-
-
-@app.get("/api/nutrify")
-async def nutrify(university_id: str = Query("umd")):
-    """
-    Dining menus with nutrition data.
-    Data: Nutrislice public API, USDA FoodData Central.
-    """
-    u = _uni(university_id)
-    usda_key = os.environ.get("FDC_API_KEY", "DEMO_KEY")
-
-    if not u.get("nutrislice_subdomain"):
-        return {"university": u["name"], "error": "No Nutrislice subdomain configured", "menus": []}
-
-    menus = await fetch_all_menus_today(u["nutrislice_subdomain"])
-
-    # Enrich items missing calorie data via USDA
-    for location in menus:
-        menu = location.get("menu")
-        if not menu:
-            continue
-        for meal_name, items in menu.get("meals", {}).items():
-            enriched = await enrich_menu_items(items, usda_key)
-            menu["meals"][meal_name] = enriched
-
-    return {
-        "university": u["name"],
-        "date": datetime.utcnow().date().isoformat(),
-        "locations": menus,
-        "pulled_at": datetime.utcnow().isoformat() + "Z",
-    }
-
-
-@app.get("/api/niteguide")
-async def niteguide(university_id: str = Query("umd")):
-    """
-    Campus safety + weather + late-night services.
-    Data: Clery Act daily crime log, NOAA NWS, Google Places.
-    """
-    u = _uni(university_id)
-    lat, lng = u["location"]["lat"], u["location"]["lng"]
-    owm_key = os.environ.get("OWM_API_KEY")
-    places_key = os.environ.get("GOOGLE_PLACES_API_KEY")
-
-    tasks: list = [fetch_weather(lat, lng, owm_key)]
-
-    if u.get("clery_url"):
-        if u.get("clery_format") == "json":
-            tasks.append(fetch_clery_log_json(u["clery_url"]))
+    # Convert external reviews into post-like dicts for NLP pipeline
+    external_as_posts = []
+    for i, r in enumerate(niche_reviews):
+        # Reddit RSS entries already look like posts
+        if r.get("url") and r.get("subreddit"):
+            external_as_posts.append({
+                "id": f"rss_{i}",
+                "title": r.get("title", r["text"][:120]),
+                "text": r.get("selftext", r["text"]),
+                "selftext": r.get("selftext", r["text"]),
+                "score": r.get("score", 5),
+                "num_comments": r.get("num_comments", 0),
+                "url": r["url"],
+                "subreddit": r["subreddit"],
+                "author": "reddit_rss",
+            })
         else:
-            tasks.append(fetch_clery_log_html(u["clery_url"]))
-    else:
-        tasks.append(asyncio.sleep(0))
+            # Unigo / CC reviews
+            external_as_posts.append({
+                "id": f"ext_{i}",
+                "title": r["text"][:120],
+                "text": r["text"],
+                "selftext": r["text"],
+                "score": 8,
+                "num_comments": 0,
+                "url": r.get("url", f"https://www.unigo.com/colleges/{u.get('niche_slug','')}/reviews"),
+                "subreddit": r.get("source", "reviews"),
+                "author": "student_reviewer",
+            })
 
-    if places_key:
-        tasks.append(find_campus_services(lat, lng, places_key))
-    else:
-        tasks.append(asyncio.sleep(0))
+    all_posts = reddit_posts + external_as_posts
 
-    results = await asyncio.gather(*tasks, return_exceptions=True)
-
-    def _ok(r):
-        return r if not isinstance(r, (Exception, type(None))) else None
-
-    incidents = _ok(results[1]) or []
-    analysis = analyze_incidents(incidents) if incidents else {}
+    grievances = extract_grievances(all_posts, top_n=10)
+    testimonies = extract_testimonies(all_posts, top_n=10)
 
     return {
         "university": u["name"],
-        "weather": _ok(results[0]),
-        "safety": {
-            "raw_incidents": incidents[:50],
-            "analysis": analysis,
+        "reddit": u.get("reddit"),
+        "niche_slug": u.get("niche_slug"),
+        "total_posts_analyzed": len(all_posts),
+        "reddit_posts": len(reddit_posts),
+        "niche_reviews": len(niche_reviews),
+        "sources": {
+            "reddit": len(reddit_posts) > 0,
+            "niche": len(niche_reviews) > 0,
+            "rss": len(news) > 0,
         },
-        "campus_services": _ok(results[2]),
+        "grievances": grievances,
+        "testimonies": testimonies,
+        "niche_raw": niche_reviews[:10],
+        "news": news[:12],
         "pulled_at": datetime.utcnow().isoformat() + "Z",
     }
 
 
-@app.get("/api/studbud/public")
-async def studbud_public(
-    university_id: str = Query("umd"),
-    professor: Optional[str] = Query(None, description="Professor name to look up on RMP"),
-):
-    """
-    Academic info — academic calendar + professor ratings (public, no Canvas).
-    Data: iCal academic calendar, Rate My Professor GraphQL.
-    """
+# ── navigatrix ─────────────────────────────────────────────────────────────────
+@app.get("/api/navigatrix")
+async def navigatrix(university_id: str = "umd"):
     u = _uni(university_id)
-    tasks: list = []
+    lat, lng = u["lat"], u["lng"]
+    owm_key = os.environ.get("OWM_API_KEY")
+
+    try:
+        weather, transit_posts = await asyncio.wait_for(asyncio.gather(
+            fetch_weather(lat, lng, owm_key),
+            fetch_top(u.get("reddit", ""), timeframe="month", limit=50) if u.get("reddit") else asyncio.sleep(0),
+            return_exceptions=True
+        ), timeout=12.0)
+    except asyncio.TimeoutError:
+        weather, transit_posts = None, []
+
+    transit_grievances = []
+    if isinstance(transit_posts, list):
+        transit_posts_filtered = [p for p in transit_posts if any(
+            kw in (p.get("title","") + p.get("selftext","")).lower()
+            for kw in ["bus","parking","transit","commute","shuttle","parking"]
+        )]
+        transit_grievances = extract_testimonies(transit_posts_filtered, top_n=5)
+
+    return {
+        "university": u["name"],
+        "weather": weather if not isinstance(weather, Exception) else None,
+        "transit_posts": transit_grievances,
+        "city": u["city"],
+        "state": u["state"],
+        "pulled_at": datetime.utcnow().isoformat() + "Z",
+    }
+
+
+# ── nutrify ────────────────────────────────────────────────────────────────────
+@app.get("/api/nutrify")
+async def nutrify(university_id: str = "umd"):
+    u = _uni(university_id)
+    menus = []
+    error = None
+    if u.get("nutrislice_subdomain"):
+        try:
+            menus = await fetch_all_menus_today(u["nutrislice_subdomain"])
+        except Exception as e:
+            error = str(e)
+
+    # Also pull dining Reddit posts for context
+    dining_posts = []
+    if u.get("reddit"):
+        try:
+            all_posts = await fetch_top(u["reddit"], timeframe="month", limit=50)
+            dining_posts = [p for p in all_posts if any(
+                kw in (p.get("title","") + p.get("selftext","")).lower()
+                for kw in ["dining","food","meal plan","cafeteria","hungry","menu"]
+            )][:5]
+        except Exception:
+            pass
+
+    return {
+        "university": u["name"],
+        "menus": menus,
+        "dining_reddit": dining_posts,
+        "error": error,
+        "pulled_at": datetime.utcnow().isoformat() + "Z",
+    }
+
+
+# ── niteguide ──────────────────────────────────────────────────────────────────
+@app.get("/api/niteguide")
+async def niteguide(university_id: str = "umd"):
+    u = _uni(university_id)
+    lat, lng = u["lat"], u["lng"]
+    owm_key = os.environ.get("OWM_API_KEY")
+
+    results = await asyncio.gather(
+        fetch_weather(lat, lng, owm_key),
+        fetch_top(u.get("reddit",""), timeframe="month", limit=100) if u.get("reddit") else asyncio.sleep(0),
+        return_exceptions=True
+    )
+    weather = results[0] if not isinstance(results[0], Exception) else None
+    posts = results[1] if isinstance(results[1], list) else []
+
+    safety_posts = [p for p in posts if any(
+        kw in (p.get("title","") + p.get("selftext","")).lower()
+        for kw in ["safety","crime","theft","assault","robbery","police","dark","unsafe","stolen","alert"]
+    )]
+    clery = {}
+    if u.get("clery_url"):
+        try:
+            incidents = await fetch_clery_log_html(u["clery_url"])
+            clery = analyze_incidents(incidents)
+        except Exception:
+            pass
+
+    # Supplement safety posts with Niche safety reviews when Reddit is sparse
+    niche_safety = []
+    if len(safety_posts) < 3 and u.get("niche_slug"):
+        try:
+            all_niche = await fetch_reviews(u["niche_slug"], max_reviews=30)
+            niche_safety = [
+                {
+                    "title": r["text"][:120],
+                    "text": r["text"],
+                    "selftext": r["text"],
+                    "score": 5,
+                    "num_comments": 0,
+                    "url": f"https://www.niche.com/colleges/{u['niche_slug']}/reviews/",
+                    "subreddit": "niche.com",
+                }
+                for r in all_niche
+                if any(kw in r["text"].lower() for kw in
+                       ["safe", "unsafe", "crime", "dark", "police", "security", "theft", "assault", "walk"])
+            ][:5]
+        except Exception:
+            pass
+
+    combined_safety = extract_testimonies(safety_posts + niche_safety, top_n=8)
+
+    return {
+        "university": u["name"],
+        "weather": weather,
+        "safety_posts": combined_safety,
+        "clery": clery,
+        "pulled_at": datetime.utcnow().isoformat() + "Z",
+    }
+
+
+# ── studbud ────────────────────────────────────────────────────────────────────
+@app.get("/api/studbud")
+async def studbud(university_id: str = "umd", professor: Optional[str] = None):
+    u = _uni(university_id)
+    profs = []
+    calendar = None
+
+    tasks = []
+    if professor and u.get("id"):
+        # Search RMP – need school id
+        school_id = u.get("rmp_school_id")
+        if school_id:
+            tasks.append(search_professor(school_id, professor))
+        else:
+            tasks.append(asyncio.sleep(0))
+    else:
+        tasks.append(asyncio.sleep(0))
 
     if u.get("academic_calendar_ics"):
         tasks.append(fetch_academic_calendar(u["academic_calendar_ics"]))
     else:
         tasks.append(asyncio.sleep(0))
 
-    if professor and u.get("rmp_school_id"):
-        tasks.append(search_professor(u["rmp_school_id"], professor))
-    else:
-        tasks.append(asyncio.sleep(0))
-
     results = await asyncio.gather(*tasks, return_exceptions=True)
+    if isinstance(results[0], list):
+        profs = results[0]
+    if isinstance(results[1], dict):
+        calendar = results[1]
 
-    def _ok(r):
-        return r if not isinstance(r, (Exception, type(None))) else None
+    # Also grab academic Reddit posts
+    acad_posts = []
+    if u.get("reddit"):
+        try:
+            all_posts = await fetch_top(u["reddit"], timeframe="month", limit=50)
+            acad_posts = [p for p in all_posts if any(
+                kw in (p.get("title","") + p.get("selftext","")).lower()
+                for kw in ["professor","class","grade","exam","gpa","registration","advising","course"]
+            )][:5]
+        except Exception:
+            pass
 
     return {
         "university": u["name"],
-        "academic_calendar": _ok(results[0]),
-        "professor_ratings": _ok(results[1]),
+        "professor_ratings": profs,
+        "calendar": calendar,
+        "academic_posts": acad_posts,
         "pulled_at": datetime.utcnow().isoformat() + "Z",
     }
 
 
-# =========================================================
-# Canvas-authenticated endpoints (--scrape mode required)
-# =========================================================
-
-@app.get("/courses")
-async def courses():
-    await _ensure_data()
-    return {"count": len(_cache["courses"]), "courses": _cache["courses"]}
-
-
-@app.get("/assignments")
-async def assignments(course_name: Optional[str] = Query(None)):
-    await _ensure_data()
-    data = _cache["assignments"]
-    if course_name:
-        data = [a for a in data if course_name.lower() in a["course"].lower()]
-    return {"count": len(data), "assignments": data}
-
-
-@app.get("/assignments/upcoming")
-async def upcoming_assignments(days: int = Query(7)):
-    await _ensure_data()
-    now = datetime.now(timezone.utc)
-    cutoff = now + timedelta(days=days)
-    upcoming = []
-    for a in _cache["assignments"]:
-        due = a.get("due_at", "No due date")
-        if due == "No due date":
-            continue
-        try:
-            due_dt = datetime.strptime(due, "%a %b %d, %Y at %I:%M %p UTC").replace(tzinfo=timezone.utc)
-            if now <= due_dt <= cutoff:
-                upcoming.append(a)
-        except Exception:
-            continue
-    return {"days_ahead": days, "count": len(upcoming), "assignments": upcoming}
-
-
-@app.get("/announcements")
-async def announcements(course_name: Optional[str] = Query(None)):
-    await _ensure_data()
-    data = _cache["announcements"]
-    if course_name:
-        data = [a for a in data if course_name.lower() in a["course"].lower()]
-    return {"count": len(data), "announcements": data}
-
-
-@app.get("/grades")
-async def grades():
-    await _ensure_data()
-    return {"count": len(_cache["grades"]), "grades": _cache["grades"]}
-
-
-@app.get("/files")
-async def files(course_name: Optional[str] = Query(None), page: int = Query(1), limit: int = Query(20)):
-    await _ensure_data()
-    data = _cache["files"]
-    if course_name:
-        data = [f for f in data if course_name.lower() in f["course"].lower()]
-    return paginate(data, page, limit)
-
-
-@app.get("/files/{file_id}/text")
-async def get_file_text(file_id: int):
-    await _ensure_data()
-    file_info = next((f for f in _cache.get("files", []) if f.get("id") == file_id), None)
-    if not file_info:
-        raise HTTPException(status_code=404, detail="File not found in cache")
-    url = file_info.get("url")
-    if not url:
-        raise HTTPException(status_code=400, detail="File has no download URL")
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        resp = await client.get(url, follow_redirects=True)
-        resp.raise_for_status()
-        content = resp.content
-    ext = file_info.get("name", "").lower().split(".")[-1]
-    text = ""
-    if ext == "pdf":
-        reader = PdfReader(BytesIO(content))
-        for page in reader.pages:
-            text += page.extract_text() + "\n"
-    elif ext == "pptx":
-        prs = Presentation(BytesIO(content))
-        for slide in prs.slides:
-            for shape in slide.shapes:
-                if hasattr(shape, "text"):
-                    text += shape.text + "\n"
-    else:
-        text = content.decode("utf-8", errors="ignore")
-    return {"id": file_id, "name": file_info.get("name"), "text": text[:50000]}
-
-
-@app.get("/transcripts")
-async def get_transcripts(course_name: Optional[str] = Query(None), page: int = Query(1), limit: int = Query(20)):
-    await _ensure_data()
-    data = _cache.get("transcripts", [])
-    if course_name:
-        data = [t for t in data if course_name.lower() in t["course"].lower()]
-    return paginate(data, page, limit)
-
-
-@app.get("/toc")
-async def toc():
-    await _ensure_data()
+# ── setup status ───────────────────────────────────────────────────────────────
+@app.get("/api/setup/status")
+async def setup_status():
+    reddit_ok = bool(os.environ.get("REDDIT_CLIENT_ID") and os.environ.get("REDDIT_CLIENT_SECRET"))
+    ollama_ok = await is_available()
     return {
-        "scraped_at": _cache.get("scraped_at", datetime.utcnow().isoformat()),
-        "courses": _cache.get("courses", []),
-        "counts": {
-            "assignments": len(_cache.get("assignments", [])),
-            "files": len(_cache.get("files", [])),
-            "transcripts": len(_cache.get("transcripts", [])),
-            "announcements": len(_cache.get("announcements", [])),
-        },
+        "reddit": reddit_ok,
+        "ollama": ollama_ok,
+        "missing": ([] if reddit_ok else ["REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"])
+                 + ([] if ollama_ok else ["ollama"]),
     }
 
 
-@app.get("/summary")
-async def summary():
-    await _ensure_data()
-    now = datetime.now(timezone.utc)
-    cutoff = now + timedelta(days=7)
-    upcoming = []
-    for a in _cache["assignments"]:
-        due = a.get("due_at", "No due date")
-        if due == "No due date":
-            continue
-        try:
-            due_dt = datetime.strptime(due, "%a %b %d, %Y at %I:%M %p UTC").replace(tzinfo=timezone.utc)
-            if now <= due_dt <= cutoff:
-                upcoming.append(a)
-        except Exception:
-            continue
-    return {
-        "scraped_at": _cache.get("scraped_at"),
-        "courses": _cache.get("courses", []),
-        "upcoming_assignments_7_days": upcoming,
-        "all_assignments": _cache.get("assignments", []),
-        "recent_announcements": _cache.get("announcements", [])[:20],
-        "grades": _cache.get("grades", []),
-        "files_count": len(_cache.get("files", [])),
-        "files": _cache.get("files", []),
-        "transcripts": _cache.get("transcripts", []),
-    }
+# ── ollama health ──────────────────────────────────────────────────────────────
+@app.get("/api/ollama/status")
+async def ollama_status():
+    ok = await is_available()
+    return {"available": ok, "model": "phi3:mini"}
 
 
-@app.get("/website", response_class=HTMLResponse)
-async def website():
-    await _ensure_data()
-    out = "<html><head><title>Trackademic Canvas Knowledge Base</title></head><body>\n"
-    out += "<h1>Canvas Knowledge Base</h1>\n"
-    out += "<h2>Assignments (Unsubmitted)</h2>\n<ul>\n"
-    for a in _cache.get("assignments", []):
-        if a.get("submission_state", "").lower() not in ("submitted", "graded"):
-            out += f"<li><strong>{html_lib.escape(a.get('name', ''))}</strong> ({html_lib.escape(a.get('course', ''))}) — Due: {html_lib.escape(str(a.get('due_at', '')))}</li>\n"
-    out += "</ul>\n"
-    out += "<h2>Lecture Transcripts</h2>\n"
-    for t in _cache.get("transcripts", []):
-        out += f"<h3>{html_lib.escape(t.get('course', ''))} — {html_lib.escape(t.get('title', ''))}</h3>\n"
-        out += f"<p>{html_lib.escape(t.get('transcript', t.get('text', '')))}</p>\n"
-    out += "</body></html>"
-    return out
+# ── streaming chat ─────────────────────────────────────────────────────────────
+@app.post("/api/chat/stream")
+async def chat_stream(request: Request):
+    body = await request.json()
+    agent = body.get("agent", "insighter")
+    message = body.get("message", "").strip()
+    history = body.get("history", [])          # [{role, content}, ...]
+    context = body.get("context", "")          # stringified JSON of agent data
+
+    if not message:
+        raise HTTPException(400, "message is required")
+
+    if not await is_available():
+        async def err():
+            yield "⚠ Ollama is not running. Start it with: ollama serve"
+        return StreamingResponse(err(), media_type="text/plain")
+
+    system = SYSTEM_PROMPTS.get(agent, SYSTEM_PROMPTS["insighter"])
+    if context:
+        # Keep context small so phi3:mini's 4096-token window isn't overflowed
+        system += f"\n\nLive data for this session:\n{context[:1500]}"
+
+    messages = [{"role": "system", "content": system}]
+    # Include last 4 turns of history to stay within context
+    for turn in history[-4:]:
+        messages.append({"role": turn["role"], "content": turn["content"]})
+    messages.append({"role": "user", "content": message})
+
+    # Collect full response then return as JSON (streaming is blocked in browser sandboxes)
+    try:
+        full = ""
+        async for token in stream_chat(messages):
+            full += token
+        return {"reply": full}
+    except Exception as e:
+        return {"reply": f"⚠ Error talking to Ollama: {e}"}
 
 
-@app.post("/refresh")
-async def refresh():
-    await _ensure_data(force=True)
-    return {
-        "status": "refreshed",
-        "scraped_at": _cache.get("scraped_at"),
-        "courses": len(_cache.get("courses", [])),
-        "assignments": len(_cache.get("assignments", [])),
-    }
-
-
-# =========================================================
-# Startup
-# =========================================================
-
-def prompt_credentials():
-    print("\n Trackademic — Canvas Bridge")
-    print("=" * 40)
-    print("Credentials are held in memory only.")
-    print("They are never written to disk or logged.\n")
-    username = input("Canvas Username: ").strip()
-    password = getpass.getpass("Password: ")
-    return username, password
-
-
+# ── run ────────────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
-    import sys
-    if "--scrape" in sys.argv:
-        username, password = prompt_credentials()
-        _credentials["username"] = username
-        _credentials["password"] = password
-        print("\n[*] Starting with Canvas scraping enabled.")
-    else:
-        print("\n[*] Starting in public-data-only mode.")
-        print("[*] To enable Canvas scraping, run: python server.py --scrape")
-
-    print("[*] Trackademic is live at http://localhost:8000")
-    print("[*] Press Ctrl+C to stop.\n")
-
+    print("\nTrackademic is starting...")
+    print("   Open http://localhost:8000 in your browser\n")
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")

@@ -43,7 +43,7 @@ def _strip_html(text: str) -> str:
     return re.sub(r"<[^>]+>", " ", text).strip()
 
 
-async def fetch_multiple_feeds(urls: list) -> list:
+async def fetch_multiple_feeds(urls: list, max_items: int = 30) -> list:
     """Fetch multiple RSS feeds and merge results sorted by date."""
     import asyncio
     results = await asyncio.gather(*[fetch_feed(u) for u in urls], return_exceptions=True)

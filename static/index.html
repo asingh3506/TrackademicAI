@@ -2,233 +2,1117 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Trackademic — AI Agents for Every University</title>
-<link rel="icon" type="image/png" href="/static/img/favicon.png">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Trackademic — AI Agents for Every Campus</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
   --p:#7C3AED;--pb:#8B5CF6;--pd:#5B21B6;
-  --a:#3B82F6;--ab:#60A5FA;--ad:#2563EB;
-  --bg:#050508;--card:#0A0A12;--card-h:#111120;
-  --txt:#E8E8F0;--txt2:#6B6B85;--mono:#8A8AAA;
-  --border:rgba(124,58,237,0.15);
-  --gp:0 0 20px rgba(124,58,237,0.35),0 0 60px rgba(124,58,237,0.1);
-  --ga:0 0 20px rgba(59,130,246,0.35),0 0 60px rgba(59,130,246,0.1);
+  --a:#3B82F6;--ab:#60A5FA;
+  --g:#10B981;--gb:#34D399;
+  --o:#F97316;--ob:#FB923C;
+  --pk:#EC4899;--pkb:#F472B6;
+  --bg:#050508;--card:#0C0C14;--card2:#111120;
+  --txt:#E8E8F2;--txt2:#6B6B85;--txt3:#9090AA;
+  --bdr:rgba(124,58,237,0.14);
+  /* Figma design tokens mapped to dark palette */
+  --radius-sm:6px;--radius-md:8px;--radius-lg:24px;--radius-pill:9999px;
+  --sp-xs:8px;--sp-sm:12px;--sp-md:16px;--sp-lg:24px;--sp-xl:32px;--sp-xxl:48px;
 }
 html{scroll-behavior:smooth}
-body{font-family:'JetBrains Mono',monospace;background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden}
-body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(124,58,237,0.012) 2px,rgba(124,58,237,0.012) 4px);pointer-events:none;z-index:9999}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  font-weight:320;
+  font-size:18px;
+  line-height:1.45;
+  letter-spacing:-0.26px;
+  background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;
+  font-feature-settings:"kern";
+}
 
-nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 48px;height:64px;background:rgba(5,5,8,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
-.logo{font-size:1.1rem;font-weight:800;letter-spacing:3px;text-transform:uppercase}
-.logo span:first-child{color:var(--pb)}
-.logo span:last-child{color:var(--ab)}
-.nav-links{display:flex;gap:32px;align-items:center}
-.nav-links a{color:var(--txt2);text-decoration:none;font-size:.75rem;letter-spacing:1px;transition:color .2s}
-.nav-links a:hover{color:var(--pb)}
-.uni-selector{background:var(--card);border:1px solid var(--border);color:var(--txt);font-family:'JetBrains Mono',monospace;font-size:.72rem;padding:6px 12px;border-radius:6px;cursor:pointer;outline:none}
-.uni-selector:focus{border-color:var(--pb)}
+/* ── mono labels: eyebrows, captions, badges only ── */
+.mono{font-family:'JetBrains Mono',monospace;font-weight:400;letter-spacing:0.54px;text-transform:uppercase}
+.caption{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:400;letter-spacing:0.60px;text-transform:uppercase}
+/* Strip JetBrains Mono from all nav/banner/tabs/buttons/status/sec-label – use Inter */
+nav,#uniBanner,.tabs,.tab-btn,.change-btn,.status,.sec-label,.badge,.chat-header,.clear-btn,.send-btn,.btn,.loc-tab,.meal-label,.ptag,.flag,
+.grv-count,.t-meta,.news-src,.news-date,.card-title,.rev-meta,.prof-dept,.ps-lbl,.ev-date,.ac-sub,.ollama-dot+span{
+  font-family:'Inter',system-ui,sans-serif!important;
+}
 
-.hero{padding:160px 48px 80px;max-width:1100px;margin:0 auto;text-align:center}
-.hero-tag{display:inline-block;font-size:.7rem;letter-spacing:2px;color:var(--pb);border:1px solid rgba(124,58,237,0.3);padding:4px 14px;border-radius:20px;margin-bottom:28px}
-.hero h1{font-size:clamp(2.8rem,6vw,5rem);font-weight:900;line-height:1.05;margin-bottom:20px}
-.hero h1 .t1{color:var(--pb)}
-.hero h1 .t2{color:var(--ab)}
-.hero p{font-size:.95rem;color:var(--txt2);max-width:600px;margin:0 auto 40px;line-height:1.7;font-family:'Inter',sans-serif}
-.hero-actions{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
-.btn{padding:12px 28px;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:.8rem;font-weight:700;letter-spacing:1px;text-decoration:none;cursor:pointer;border:none;transition:all .2s}
-.btn-primary{background:var(--p);color:#fff;box-shadow:var(--gp)}
-.btn-primary:hover{background:var(--pb);transform:translateY(-1px)}
-.btn-outline{background:transparent;color:var(--pb);border:1px solid rgba(124,58,237,0.4)}
-.btn-outline:hover{border-color:var(--pb);background:rgba(124,58,237,0.08)}
+/* ── nav ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(5,5,8,0.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--bdr)}
+.logo{font-size:16px;font-weight:700;letter-spacing:-0.14px;color:var(--txt);text-decoration:none}
+.logo .t{color:var(--pb)}.logo .a{color:var(--ab)}
+.nav-r{display:flex;align-items:center;gap:14px}
+.ollama-dot{width:7px;height:7px;border-radius:50%;background:#F87171}
+.ollama-dot.ok{background:#34D399}
+#ollamaLabel{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.54px;text-transform:uppercase;color:var(--txt2)}
 
-.agents{padding:80px 48px;max-width:1200px;margin:0 auto}
-.section-label{font-size:.7rem;letter-spacing:3px;color:var(--pb);margin-bottom:48px;text-transform:uppercase}
-.agent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
-.agent-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px;text-decoration:none;color:var(--txt);transition:all .25s;position:relative;overflow:hidden}
-.agent-card::before{content:'';position:absolute;inset:0;border-radius:16px;opacity:0;transition:opacity .3s}
-.agent-card:hover{transform:translateY(-4px);background:var(--card-h);border-color:var(--pb)}
-.agent-card:hover::before{opacity:1;box-shadow:inset 0 0 0 1px rgba(124,58,237,0.3)}
-.agent-id{font-size:.65rem;letter-spacing:2px;color:var(--txt2);margin-bottom:16px}
-.agent-name{font-size:1.5rem;font-weight:800;margin-bottom:8px}
-.agent-name.purple{color:var(--pb)}
-.agent-name.blue{color:var(--ab)}
-.agent-name.green{color:#34D399}
-.agent-name.orange{color:#FB923C}
-.agent-name.pink{color:#F472B6}
-.agent-desc{font-size:.82rem;color:var(--txt2);line-height:1.6;margin-bottom:24px;font-family:'Inter',sans-serif}
-.agent-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:24px}
-.tag{font-size:.62rem;letter-spacing:1px;padding:3px 10px;border-radius:20px;background:rgba(124,58,237,0.1);color:var(--pb);border:1px solid rgba(124,58,237,0.2)}
-.tag.blue{background:rgba(59,130,246,0.1);color:var(--ab);border-color:rgba(59,130,246,0.2)}
-.tag.green{background:rgba(52,211,153,0.1);color:#34D399;border-color:rgba(52,211,153,0.2)}
-.tag.orange{background:rgba(251,146,60,0.1);color:#FB923C;border-color:rgba(251,146,60,0.2)}
-.tag.pink{background:rgba(244,114,182,0.1);color:#F472B6;border-color:rgba(244,114,182,0.2)}
-.agent-arrow{position:absolute;bottom:28px;right:28px;font-size:1.1rem;color:var(--txt2);transition:all .25s}
-.agent-card:hover .agent-arrow{color:var(--pb);transform:translate(3px,-3px)}
+/* ── hero / search ── */
+#landing{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 24px 40px;text-align:center}
+.hero-tag{
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:400;
+  letter-spacing:0.54px;text-transform:uppercase;
+  color:var(--pb);border:1px solid rgba(124,58,237,0.3);
+  padding:5px 16px;border-radius:var(--radius-pill);margin-bottom:32px;display:inline-block
+}
+#landing h1{
+  font-size:clamp(2.4rem,5.5vw,4.4rem);
+  font-weight:340;
+  line-height:1.02;
+  letter-spacing:clamp(-1px,-0.02em,-1.72px);
+  margin-bottom:20px;
+  font-feature-settings:"kern";
+}
+#landing h1 span:first-child{color:var(--pb)}
+#landing h1 span:last-child{color:var(--ab)}
+#landing p{font-size:20px;font-weight:330;color:var(--txt2);max-width:520px;line-height:1.40;letter-spacing:-0.14px;margin-bottom:40px}
+.search-wrap{position:relative;width:100%;max-width:560px}
+#uniInput{
+  width:100%;padding:14px 20px;
+  font-size:18px;font-family:'Inter',sans-serif;font-weight:320;letter-spacing:-0.26px;
+  background:var(--card);border:1px solid var(--bdr);color:var(--txt);
+  border-radius:var(--radius-md);outline:none;transition:border-color .2s
+}
+#uniInput:focus{border-color:var(--pb)}
+#autocomplete{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--card2);border:1px solid var(--bdr);border-radius:var(--radius-md);overflow:hidden;z-index:300;display:none;max-height:280px;overflow-y:auto}
+.ac-item{padding:10px 16px;font-size:16px;font-weight:330;letter-spacing:-0.14px;cursor:pointer;transition:background .15s;border-bottom:1px solid rgba(124,58,237,0.06)}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover,.ac-item.selected{background:rgba(124,58,237,0.12);color:var(--pb)}
+.ac-sub{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.54px;text-transform:uppercase;color:var(--txt2);margin-top:3px}
 
-.how{padding:80px 48px;max-width:900px;margin:0 auto}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:32px;margin-top:48px}
-.step{padding:24px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
-.step-num{font-size:2rem;font-weight:800;color:var(--p);opacity:.4;margin-bottom:12px}
-.step h3{font-size:.9rem;margin-bottom:8px;color:var(--pb)}
-.step p{font-size:.78rem;color:var(--txt2);line-height:1.6;font-family:'Inter',sans-serif}
+/* ── main app ── */
+#app{display:none;padding-top:56px}
 
-footer{border-top:1px solid var(--border);padding:32px 48px;display:flex;justify-content:space-between;align-items:center;flex-wrap:gap;gap:16px}
-footer p{font-size:.7rem;color:var(--txt2);letter-spacing:1px}
-footer a{color:var(--pb);text-decoration:none}
+/* university banner */
+#uniBanner{background:var(--card);border-bottom:1px solid var(--bdr);padding:14px 28px;display:flex;align-items:center;gap:16px}
+#uniDisplayName{font-size:20px;font-weight:480;letter-spacing:-0.10px;color:var(--pb)}
+#uniDisplaySub{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.54px;text-transform:uppercase;color:var(--txt2)}
+.change-btn{
+  margin-left:auto;
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.54px;text-transform:uppercase;
+  color:var(--txt2);background:none;border:1px solid var(--bdr);
+  padding:6px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s
+}
+.change-btn:hover{border-color:var(--pb);color:var(--pb)}
+
+/* ── agent tabs ── */
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--bdr);background:var(--card);overflow-x:auto;padding:10px 16px}
+.tab-btn{
+  padding:8px 18px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:0.54px;text-transform:uppercase;
+  color:var(--txt2);background:none;border:1px solid transparent;cursor:pointer;
+  border-radius:var(--radius-pill);transition:all .2s;white-space:nowrap
+}
+.tab-btn:hover{color:var(--txt);background:rgba(124,58,237,0.07);border-color:var(--bdr)}
+.tab-btn.active{color:var(--pb);background:rgba(124,58,237,0.13);border-color:rgba(124,58,237,0.3)}
+.tab-btn[data-agent="navigatrix"].active{color:var(--ab);background:rgba(59,130,246,0.1);border-color:rgba(59,130,246,0.3)}
+.tab-btn[data-agent="nutrify"].active{color:var(--gb);background:rgba(16,185,129,0.1);border-color:rgba(16,185,129,0.3)}
+.tab-btn[data-agent="niteguide"].active{color:var(--ob);background:rgba(249,115,22,0.1);border-color:rgba(249,115,22,0.3)}
+.tab-btn[data-agent="studbud"].active{color:var(--pkb);background:rgba(244,114,182,0.1);border-color:rgba(244,114,182,0.3)}
+
+/* ── panels ── */
+.panel{display:none;padding:var(--sp-xl);max-width:1200px;margin:0 auto}
+.panel.active{display:block}
+.panel-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+@media(max-width:720px){.panel-grid{grid-template-columns:1fr}}
+.panel-grid-3{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+
+/* ── cards ── */
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:var(--radius-lg);padding:var(--sp-lg)}
+.card-title{
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:400;
+  letter-spacing:0.54px;text-transform:uppercase;
+  color:var(--pb);margin-bottom:16px
+}
+.card-title.blue{color:var(--ab)}.card-title.green{color:var(--gb)}.card-title.orange{color:var(--ob)}.card-title.pink{color:var(--pkb)}
+
+/* ── grievance bars ── */
+.grievance-list{display:flex;flex-direction:column;gap:10px}
+.grievance-item{cursor:pointer}
+.grv-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.grv-name{font-size:16px;font-weight:480;letter-spacing:-0.10px;color:var(--txt)}
+.grv-count{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.54px;color:var(--txt2)}
+.grv-bar{height:4px;background:rgba(124,58,237,0.1);border-radius:var(--radius-pill);overflow:hidden}
+.grv-fill{height:100%;border-radius:var(--radius-pill);background:linear-gradient(90deg,var(--pd),var(--pb));transition:width .7s ease}
+.grv-example{font-size:16px;font-weight:330;letter-spacing:-0.14px;color:var(--txt2);margin-top:6px;line-height:1.45;display:none}
+.grv-example a{color:var(--pb);text-decoration:none}
+.grv-example a:hover{text-decoration:underline}
+.grievance-item.open .grv-example{display:block}
+
+/* ── testimony cards ── */
+.testimony-list{display:flex;flex-direction:column;gap:12px}
+.testimony{background:var(--card2);border:1px solid var(--bdr);border-radius:var(--radius-md);padding:16px}
+.t-title{font-size:18px;font-weight:480;letter-spacing:-0.10px;color:var(--txt);line-height:1.40;margin-bottom:6px}
+.t-title a{color:inherit;text-decoration:none}.t-title a:hover{color:var(--pb)}
+.t-excerpt{font-size:16px;font-weight:330;letter-spacing:-0.14px;color:var(--txt2);line-height:1.45;margin-bottom:8px}
+.t-meta{display:flex;gap:12px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.54px;text-transform:uppercase;color:var(--txt2)}
+.t-meta .score{color:var(--pb)}
+.sentiment-tag{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.54px;padding:2px 8px;border-radius:var(--radius-pill)}
+.neg{background:rgba(248,113,113,0.1);color:#F87171;border:1px solid rgba(248,113,113,0.2)}
+.neu{background:rgba(144,144,170,0.1);color:var(--txt2);border:1px solid rgba(144,144,170,0.2)}
+.pos{background:rgba(52,211,153,0.1);color:#34D399;border:1px solid rgba(52,211,153,0.2)}
+
+/* ── weather ── */
+.weather-big{font-size:56px;font-weight:340;line-height:1.02;letter-spacing:-0.96px}
+.weather-desc{font-size:18px;font-weight:330;letter-spacing:-0.26px;color:var(--txt2);margin:6px 0 16px;text-transform:capitalize}
+.weather-stats{display:flex;gap:20px;flex-wrap:wrap}
+.ws{font-size:16px;font-weight:330;letter-spacing:-0.14px;color:var(--txt2)}.ws span{display:block;font-size:20px;font-weight:480;color:var(--txt);margin-bottom:2px;letter-spacing:-0.10px}
+
+/* ── news feed ── */
+.news-list{display:flex;flex-direction:column;gap:10px}
+.news-item{padding:12px 16px;background:var(--card2);border-radius:var(--radius-md);border:1px solid var(--bdr)}
+.news-src{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.54px;text-transform:uppercase;color:var(--pb);margin-bottom:4px}
+.news-title{font-size:16px;font-weight:330;letter-spacing:-0.14px;line-height:1.45}
+.news-title a{color:var(--txt);text-decoration:none}.news-title a:hover{color:var(--pb)}
+.news-date{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.60px;text-transform:uppercase;color:var(--txt2);margin-top:4px}
+
+/* ── dining ── */
+.location-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.loc-tab{
+  padding:6px 16px;border-radius:var(--radius-pill);
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.54px;text-transform:uppercase;
+  cursor:pointer;border:1px solid var(--bdr);background:var(--card);color:var(--txt2);transition:all .2s
+}
+.loc-tab:hover,.loc-tab.active{background:rgba(16,185,129,0.1);border-color:var(--gb);color:var(--gb)}
+.meal-section{margin-bottom:24px}
+.meal-label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.54px;text-transform:uppercase;color:var(--txt2);border-bottom:1px solid var(--bdr);padding-bottom:6px;margin-bottom:12px}
+.food-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.food-card{background:var(--card2);border:1px solid var(--bdr);border-radius:var(--radius-md);padding:14px}
+.food-name{font-size:16px;font-weight:480;letter-spacing:-0.10px;color:var(--txt);margin-bottom:8px;line-height:1.40}
+.macros{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.mac{font-size:11px;text-align:center}
+.mac span{display:block;font-size:20px;font-weight:480;letter-spacing:-0.10px;color:var(--gb)}
+.mac small{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.54px;text-transform:uppercase;color:var(--txt2)}
+.food-flags{display:flex;gap:4px;flex-wrap:wrap}
+.flag{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.54px;padding:2px 8px;border-radius:var(--radius-pill);background:rgba(16,185,129,0.1);color:var(--gb);border:1px solid rgba(16,185,129,0.2)}
+.allergen{background:rgba(251,146,60,0.1);color:var(--ob);border-color:rgba(251,146,60,0.2)}
+
+/* ── prof cards (studbud) ── */
+.prof-card{background:var(--card2);border:1px solid var(--bdr);border-radius:var(--radius-lg);padding:var(--sp-lg);margin-bottom:12px;cursor:pointer;transition:border-color .2s}
+.prof-card:hover,.prof-card.open{border-color:var(--pkb)}
+.prof-name{font-size:20px;font-weight:540;letter-spacing:-0.26px;margin-bottom:3px}
+.prof-dept{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.54px;text-transform:uppercase;color:var(--txt2);margin-bottom:12px}
+.prof-stats{display:flex;gap:14px;flex-wrap:wrap}
+.ps{text-align:center}.ps-val{display:block;font-size:28px;font-weight:340;letter-spacing:-0.96px}
+.ps-lbl{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.60px;text-transform:uppercase;color:var(--txt2)}
+.r5{color:#34D399}.r4{color:#86EFAC}.r3{color:#FCD34D}.r2{color:#FB923C}.r1{color:#F87171}
+.prof-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.ptag{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.54px;padding:3px 10px;border-radius:var(--radius-pill);background:rgba(244,114,182,0.1);color:var(--pkb);border:1px solid rgba(244,114,182,0.2)}
+.prof-reviews{margin-top:12px;border-top:1px solid var(--bdr);padding-top:12px;display:none}
+.prof-card.open .prof-reviews{display:block}
+.review{padding:8px 0;border-bottom:1px solid rgba(244,114,182,0.06)}
+.review:last-child{border-bottom:none}
+.rev-meta{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.60px;text-transform:uppercase;color:var(--txt2);margin-bottom:4px}
+.rev-text{font-size:16px;font-weight:330;letter-spacing:-0.14px;line-height:1.45;color:var(--txt)}
+
+/* ── studbud search ── */
+.search-row{display:flex;gap:8px;margin-bottom:18px}
+.search-row input{flex:1;padding:10px 16px;background:var(--card);border:1px solid var(--bdr);color:var(--txt);font-family:'Inter',sans-serif;font-size:18px;font-weight:320;letter-spacing:-0.26px;border-radius:var(--radius-md);outline:none}
+.search-row input:focus{border-color:var(--pkb)}
+.search-row .btn{padding:10px 20px}
+
+/* ── calendar events ── */
+.event-row{padding:10px 0;border-bottom:1px solid rgba(244,114,182,0.07)}
+.event-row:last-child{border-bottom:none}
+.ev-date{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.54px;text-transform:uppercase;color:var(--pkb);font-weight:700;margin-bottom:3px}
+.ev-name{font-size:16px;font-weight:330;letter-spacing:-0.14px;color:var(--txt);line-height:1.45}
+
+/* ── chat ── */
+.chat-wrap{background:var(--card);border:1px solid var(--bdr);border-radius:var(--radius-lg);overflow:hidden}
+.chat-header{
+  padding:12px 18px;border-bottom:1px solid var(--bdr);
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:400;letter-spacing:0.54px;text-transform:uppercase;
+  color:var(--pb);display:flex;justify-content:space-between;align-items:center
+}
+.chat-header.blue{color:var(--ab)}.chat-header.green{color:var(--gb)}.chat-header.orange{color:var(--ob)}.chat-header.pink{color:var(--pkb)}
+.clear-btn{
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.54px;text-transform:uppercase;
+  color:var(--txt2);background:none;border:1px solid transparent;cursor:pointer;
+  padding:3px 10px;border-radius:var(--radius-pill);transition:all .2s
+}
+.clear-btn:hover{border-color:var(--bdr);color:var(--pb)}
+.chat-messages{height:300px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;padding:10px 16px;border-radius:var(--radius-md);font-size:16px;font-weight:330;letter-spacing:-0.14px;line-height:1.45}
+.msg.user{background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.25);align-self:flex-end;color:var(--txt)}
+.msg.assistant{background:var(--card2);border:1px solid var(--bdr);align-self:flex-start;color:var(--txt);white-space:pre-wrap}
+.msg.assistant.streaming{border-color:var(--pb)}
+.chat-input-row{display:flex;gap:0;border-top:1px solid var(--bdr)}
+.chat-input{flex:1;padding:12px 18px;background:transparent;border:none;color:var(--txt);font-family:'Inter',sans-serif;font-size:16px;font-weight:330;letter-spacing:-0.14px;outline:none;resize:none}
+.send-btn{
+  margin:8px;
+  padding:0 20px;
+  background:var(--p);color:#fff;border:none;cursor:pointer;
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:0.54px;text-transform:uppercase;
+  transition:background .2s;border-radius:var(--radius-pill)
+}
+.send-btn:hover{background:var(--pb)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── shared buttons ── */
+.btn{
+  padding:10px 20px;background:var(--p);color:#fff;border:none;
+  border-radius:var(--radius-pill);
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:0.54px;text-transform:uppercase;
+  cursor:pointer;transition:background .2s
+}
+.btn:hover{background:var(--pb)}
+.btn.blue{background:var(--a)}.btn.blue:hover{background:var(--ab)}
+.btn.green{background:var(--g)}.btn.green:hover{background:var(--gb)}
+.btn.pink{background:var(--pk)}.btn.pink:hover{background:var(--pkb)}
+
+/* ── utility ── */
+.status{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.60px;text-transform:uppercase;color:var(--txt2);text-align:center;padding:40px}
+.loading{color:var(--txt2);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+.error-msg{color:#F87171}
+.sec-label{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:400;letter-spacing:0.54px;text-transform:uppercase;color:var(--txt2);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--bdr)}
+.badge{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.54px;padding:3px 10px;border-radius:var(--radius-pill);border:1px solid}
+.badge-neg{background:rgba(248,113,113,0.1);color:#F87171;border-color:rgba(248,113,113,0.2)}
+.badge-pos{background:rgba(52,211,153,0.1);color:#34D399;border-color:rgba(52,211,153,0.2)}
+@media(max-width:560px){
+  #landing h1{letter-spacing:-0.5px}
+  .tabs{gap:4px;padding:8px 10px}
+  .tab-btn{padding:6px 12px}
+}
 </style>
 </head>
 <body>
+
 <nav>
-  <div class="logo"><span>TRACK</span><span>ADEMIC</span></div>
-  <div class="nav-links">
-    <a href="#agents">AGENTS</a>
-    <a href="#how">HOW IT WORKS</a>
-    <a href="https://github.com/asingh3506/trackademic" target="_blank">GITHUB</a>
-    <select class="uni-selector" id="uniSelect" onchange="setUni(this.value)">
-      <option value="umd">University of Maryland</option>
-      <option value="osu">Ohio State University</option>
-      <option value="ncsu">NC State University</option>
-      <option value="purdue">Purdue University</option>
-    </select>
-  </div>
+  <a class="logo" href="#"><span class="t">TRACK</span><span class="a">ADEMIC</span></a>
 </nav>
 
-<section class="hero">
-  <div class="hero-tag">// OPEN SOURCE · ANY UNIVERSITY</div>
-  <h1><span class="t1">AI Agents</span><br><span class="t2">Built for Students</span></h1>
-  <p>Five specialized AI agents that pull live public data from Reddit, transit feeds, dining systems, crime logs, and more — configured for your university in seconds.</p>
-  <div class="hero-actions">
-    <a href="#agents" class="btn btn-primary">LAUNCH AN AGENT</a>
-    <a href="https://github.com/asingh3506/trackademic" target="_blank" class="btn btn-outline">VIEW SOURCE</a>
+<!-- ═══ LANDING ═══ -->
+<section id="landing">
+  <h1><span>AI Agents</span><br><span>Built for Students</span></h1>
+  <p>Five AI agents that use real student data from verified public sources to give you university specific information for up to 80 US universities. Ask our customized chatbots about what's actually happening on your campus.</p>
+  <div class="search-wrap">
+    <input id="uniInput" type="text" placeholder="Search your university…" autocomplete="off" spellcheck="false">
+    <div id="autocomplete"></div>
   </div>
 </section>
 
-<section class="agents" id="agents">
-  <div class="section-label">// SELECT AN AGENT</div>
-  <div class="agent-grid">
 
-    <a class="agent-card" id="card-insighter" href="insighter.html">
-      <div class="agent-id">AGENT_01 · CAMPUS INTELLIGENCE</div>
-      <div class="agent-name purple">INSIGHTER</div>
-      <div class="agent-desc">Surfaces what students are actually talking about. Pulls Reddit posts, student newspaper stories, and official news — categorized by topic and ranked by notoriety.</div>
-      <div class="agent-tags">
-        <span class="tag">REDDIT</span>
-        <span class="tag">RSS NEWS</span>
-        <span class="tag">SENTIMENT</span>
-        <span class="tag">LIVE</span>
-      </div>
-      <div class="agent-arrow">↗</div>
-    </a>
-
-    <a class="agent-card" id="card-navigatrix" href="navigatrix.html">
-      <div class="agent-id">AGENT_02 · TRANSIT + WEATHER</div>
-      <div class="agent-name blue">NAVIGATRIX</div>
-      <div class="agent-desc">Real-time buses, live vehicle positions, parking availability, and current weather — all in one place. Supports GTFS and Transloc transit systems.</div>
-      <div class="agent-tags">
-        <span class="tag blue">GTFS</span>
-        <span class="tag blue">TRANSLOC</span>
-        <span class="tag blue">WEATHER</span>
-        <span class="tag blue">PARKING</span>
-      </div>
-      <div class="agent-arrow">↗</div>
-    </a>
-
-    <a class="agent-card" id="card-nutrify" href="nutrify.html">
-      <div class="agent-id">AGENT_03 · DINING + NUTRITION</div>
-      <div class="agent-name green">NUTRIFY</div>
-      <div class="agent-desc">Today's dining hall menus with full nutrition data — calories, protein, allergens, dietary flags. Powered by Nutrislice and enriched with USDA FoodData Central.</div>
-      <div class="agent-tags">
-        <span class="tag green">NUTRISLICE</span>
-        <span class="tag green">USDA</span>
-        <span class="tag green">ALLERGENS</span>
-        <span class="tag green">LIVE MENUS</span>
-      </div>
-      <div class="agent-arrow">↗</div>
-    </a>
-
-    <a class="agent-card" id="card-niteguide" href="niteguide.html">
-      <div class="agent-id">AGENT_04 · SAFETY + NIGHT OPS</div>
-      <div class="agent-name orange">NITEGUIDE</div>
-      <div class="agent-desc">Campus safety intel from the public Clery Act crime log, current weather conditions, and nearby late-night services — so you can navigate campus at night with confidence.</div>
-      <div class="agent-tags">
-        <span class="tag orange">CLERY ACT</span>
-        <span class="tag orange">WEATHER</span>
-        <span class="tag orange">GOOGLE PLACES</span>
-        <span class="tag orange">LIVE</span>
-      </div>
-      <div class="agent-arrow">↗</div>
-    </a>
-
-    <a class="agent-card" id="card-studbud" href="studbud.html">
-      <div class="agent-id">AGENT_05 · ACADEMIC ADVISOR</div>
-      <div class="agent-name pink">STUDBUD</div>
-      <div class="agent-desc">Look up any professor on Rate My Professor, check the academic calendar for deadlines, and get AI-powered course planning advice. Your always-on academic co-pilot.</div>
-      <div class="agent-tags">
-        <span class="tag pink">RATE MY PROF</span>
-        <span class="tag pink">CALENDAR</span>
-        <span class="tag pink">CANVAS</span>
-        <span class="tag pink">AI ADVICE</span>
-      </div>
-      <div class="agent-arrow">↗</div>
-    </a>
-
+<!-- ═══ APP ═══ -->
+<div id="app">
+  <div id="uniBanner">
+    <div>
+      <div id="uniDisplayName">—</div>
+      <div id="uniDisplaySub">—</div>
+    </div>
+    <button class="change-btn" onclick="resetToLanding()">CHANGE UNIVERSITY</button>
   </div>
-</section>
 
-<section class="how" id="how">
-  <div class="section-label">// HOW IT WORKS</div>
-  <div class="steps">
-    <div class="step">
-      <div class="step-num">01</div>
-      <h3>Select Your University</h3>
-      <p>Pick your school from the dropdown. Trackademic knows the Reddit, dining, transit, and safety data sources for dozens of US universities.</p>
+  <div class="tabs">
+    <button class="tab-btn active" data-agent="insighter" onclick="switchTab('insighter')">INSIGHTER</button>
+    <button class="tab-btn" data-agent="navigatrix" onclick="switchTab('navigatrix')">NAVIGATRIX</button>
+    <button class="tab-btn" data-agent="nutrify" onclick="switchTab('nutrify')">NUTRIFY</button>
+    <button class="tab-btn" data-agent="niteguide" onclick="switchTab('niteguide')">NITEGUIDE</button>
+    <button class="tab-btn" data-agent="studbud" onclick="switchTab('studbud')">STUDBUD</button>
+  </div>
+
+  <!-- ── INSIGHTER ── -->
+  <div id="panel-insighter" class="panel active">
+    <div class="panel-grid">
+      <div>
+        <div class="sec-label">Top Campus Issues</div>
+        <div class="card"><div id="grievances"><div class="status loading">Scraping data sources…</div></div></div>
+      </div>
+      <div>
+        <div class="sec-label">Top Student Posts</div>
+        <div id="testimonies-wrap"><div class="status loading">Analyzing sentiment…</div></div>
+      </div>
     </div>
-    <div class="step">
-      <div class="step-num">02</div>
-      <h3>Launch an Agent</h3>
-      <p>Each agent pulls live public data the moment you open it. No login required for most features — just open and go.</p>
+    <div style="margin-bottom:20px">
+      <div class="sec-label">Student Reviews</div>
+      <div class="panel-grid-3" id="nicheReviews"><div class="status loading">Loading reviews…</div></div>
     </div>
-    <div class="step">
-      <div class="step-num">03</div>
-      <h3>Ask Questions</h3>
-      <p>Type a question in natural language. The Gemini AI layer synthesizes the live data into actionable answers.</p>
+    <div style="margin-bottom:20px">
+      <div class="sec-label">Campus News Feed</div>
+      <div class="panel-grid-3" id="newsFeed"><div class="status loading">Loading news…</div></div>
     </div>
-    <div class="step">
-      <div class="step-num">04</div>
-      <h3>Deploy Anywhere</h3>
-      <p>Open source. Add your university to universities.json, deploy the backend on Render, and the frontend on GitHub Pages. Free.</p>
+
+    <!-- AI Chatbot highlight -->
+    <div style="background:linear-gradient(135deg,rgba(124,58,237,0.18),rgba(59,130,246,0.12));border:1px solid rgba(124,58,237,0.35);border-radius:var(--radius-lg);padding:var(--sp-xxl);margin-bottom:24px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <div style="background:var(--pb);color:#fff;font-size:13px;font-weight:700;letter-spacing:-0.10px;padding:4px 14px;border-radius:var(--radius-pill)">AI Chatbot</div>
+        <div style="font-size:20px;font-weight:540;letter-spacing:-0.26px;color:var(--txt)">Ask Insighter</div>
+      </div>
+      <div style="font-size:16px;font-weight:330;color:var(--txt2);margin-bottom:20px;letter-spacing:-0.14px">Ask about campus life, student issues, housing, dining, safety — anything students are actually talking about.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
+        <button onclick="quickPrompt('insighter','What are the biggest housing complaints on campus?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(124,58,237,0.12);border:1px solid rgba(124,58,237,0.3);color:var(--pb);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(124,58,237,0.22)'" onmouseout="this.style.background='rgba(124,58,237,0.12)'">Housing complaints?</button>
+        <button onclick="quickPrompt('insighter','What are students saying about dining halls?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(124,58,237,0.12);border:1px solid rgba(124,58,237,0.3);color:var(--pb);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(124,58,237,0.22)'" onmouseout="this.style.background='rgba(124,58,237,0.12)'">Dining hall opinions?</button>
+        <button onclick="quickPrompt('insighter','What are the most common issues students face with administration?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(124,58,237,0.12);border:1px solid rgba(124,58,237,0.3);color:var(--pb);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(124,58,237,0.22)'" onmouseout="this.style.background='rgba(124,58,237,0.12)'">Admin issues?</button>
+        <button onclick="quickPrompt('insighter','Is campus WiFi a recurring complaint?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(124,58,237,0.12);border:1px solid rgba(124,58,237,0.3);color:var(--pb);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(124,58,237,0.22)'" onmouseout="this.style.background='rgba(124,58,237,0.12)'">WiFi issues?</button>
+      </div>
+      <div class="chat-wrap" id="chat-insighter" style="border-color:rgba(124,58,237,0.3)">
+        <div class="chat-header" style="background:rgba(124,58,237,0.08)">Insighter AI <button class="clear-btn" onclick="clearChat('insighter')">Clear chat</button></div>
+        <div class="chat-messages" id="msgs-insighter"></div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="input-insighter" rows="1" placeholder="What are students most upset about?" onkeydown="handleKey(event,'insighter')"></textarea>
+          <button class="send-btn" id="send-insighter" onclick="send('insighter')">Send</button>
+        </div>
+      </div>
     </div>
   </div>
-</section>
 
-<footer>
-  <p>© 2026 TRACKADEMIC · OPEN SOURCE · <a href="https://github.com/asingh3506/trackademic">GITHUB</a></p>
-  <p style="color:var(--txt2);font-size:.65rem">INIT_AT: HACKATHON // ⚡ BUILT BY STUDENTS, FOR STUDENTS</p>
-</footer>
+  <!-- ── NAVIGATRIX ── -->
+  <div id="panel-navigatrix" class="panel">
+    <div class="panel-grid" style="margin-bottom:24px">
+      <div>
+        <div class="sec-label">Current Weather</div>
+        <div class="card" id="weatherCard"><div class="status loading">Loading weather…</div></div>
+      </div>
+      <div>
+        <div class="sec-label">Campus Transit</div>
+        <div class="card" id="transitCard">
+          <div id="transitInfo"><div class="status loading">Loading transit info…</div></div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-bottom:24px">
+      <div class="sec-label">Parking</div>
+      <div class="card" id="parkingCard">
+        <div id="parkingInfo"><div class="status loading">Loading parking info…</div></div>
+      </div>
+    </div>
+
+    <!-- AI Chatbot highlight -->
+    <div style="background:linear-gradient(135deg,rgba(59,130,246,0.15),rgba(124,58,237,0.10));border:1px solid rgba(59,130,246,0.35);border-radius:var(--radius-lg);padding:var(--sp-xxl);margin-bottom:24px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <div style="background:var(--ab);color:#fff;font-size:13px;font-weight:700;letter-spacing:-0.10px;padding:4px 14px;border-radius:var(--radius-pill)">AI Chatbot</div>
+        <div style="font-size:20px;font-weight:540;letter-spacing:-0.26px;color:var(--txt)">Ask Navigatrix</div>
+      </div>
+      <div style="font-size:16px;font-weight:330;color:var(--txt2);margin-bottom:20px;letter-spacing:-0.14px">Ask about bus routes, campus shuttle schedules, parking permits, and getting around campus.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
+        <button onclick="quickPrompt('navigatrix','What bus routes run on campus?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);color:var(--ab);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(59,130,246,0.22)'" onmouseout="this.style.background='rgba(59,130,246,0.12)'">Bus routes?</button>
+        <button onclick="quickPrompt('navigatrix','How do I get a parking permit?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);color:var(--ab);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(59,130,246,0.22)'" onmouseout="this.style.background='rgba(59,130,246,0.12)'">Parking permit?</button>
+        <button onclick="quickPrompt('navigatrix','Is there a shuttle to the train station?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);color:var(--ab);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(59,130,246,0.22)'" onmouseout="this.style.background='rgba(59,130,246,0.12)'">Shuttle to station?</button>
+        <button onclick="quickPrompt('navigatrix','Where can I park for free near campus?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);color:var(--ab);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(59,130,246,0.22)'" onmouseout="this.style.background='rgba(59,130,246,0.12)'">Free parking?</button>
+      </div>
+      <div class="chat-wrap" style="border-color:rgba(59,130,246,0.3)">
+        <div class="chat-header blue" style="background:rgba(59,130,246,0.08)">Navigatrix AI <button class="clear-btn" onclick="clearChat('navigatrix')">Clear chat</button></div>
+        <div class="chat-messages" id="msgs-navigatrix"></div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="input-navigatrix" rows="1" placeholder="How do I get to the library from campus?" onkeydown="handleKey(event,'navigatrix')"></textarea>
+          <button class="send-btn btn blue" id="send-navigatrix" onclick="send('navigatrix')">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── NUTRIFY ── -->
+  <div id="panel-nutrify" class="panel">
+    <div class="sec-label">Today's Dining Menus</div>
+    <div class="location-tabs" id="locTabs"></div>
+    <div id="menuContent"><div class="status loading">Loading dining menus…</div></div>
+    <div style="margin-top:24px">
+      <div class="sec-label">What Students Say About Dining</div>
+      <div id="diningPosts"></div>
+    </div>
+    <div style="margin-top:24px;background:linear-gradient(135deg,rgba(16,185,129,0.13),rgba(59,130,246,0.08));border:1px solid rgba(16,185,129,0.3);border-radius:var(--radius-lg);padding:var(--sp-xxl)">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <div style="background:var(--gb);color:#050508;font-size:13px;font-weight:700;letter-spacing:-0.10px;padding:4px 14px;border-radius:var(--radius-pill)">AI Chatbot</div>
+        <div style="font-size:20px;font-weight:540;letter-spacing:-0.26px;color:var(--txt)">Ask Nutrify</div>
+      </div>
+      <div style="font-size:16px;font-weight:330;color:var(--txt2);margin-bottom:20px;letter-spacing:-0.14px">Ask about today's menus, nutrition info, dietary options, and dining hall hours.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
+        <button onclick="quickPrompt('nutrify','What high protein options are available today?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);color:var(--gb);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(16,185,129,0.22)'" onmouseout="this.style.background='rgba(16,185,129,0.12)'">High protein today?</button>
+        <button onclick="quickPrompt('nutrify','What vegan options are available?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);color:var(--gb);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(16,185,129,0.22)'" onmouseout="this.style.background='rgba(16,185,129,0.12)'">Vegan options?</button>
+        <button onclick="quickPrompt('nutrify','What is gluten free today?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);color:var(--gb);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(16,185,129,0.22)'" onmouseout="this.style.background='rgba(16,185,129,0.12)'">Gluten free?</button>
+      </div>
+      <div class="chat-wrap" style="border-color:rgba(16,185,129,0.3)">
+        <div class="chat-header green" style="background:rgba(16,185,129,0.08)">Nutrify AI <button class="clear-btn" onclick="clearChat('nutrify')">Clear chat</button></div>
+        <div class="chat-messages" id="msgs-nutrify"></div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="input-nutrify" rows="1" placeholder="What's high protein and vegan today?" onkeydown="handleKey(event,'nutrify')"></textarea>
+          <button class="send-btn btn green" id="send-nutrify" onclick="send('nutrify')">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── NITEGUIDE ── -->
+  <div id="panel-niteguide" class="panel">
+    <div class="panel-grid">
+      <div>
+        <div class="sec-label">Weather & Conditions</div>
+        <div class="card" id="nightWeatherCard"><div class="status loading">Loading…</div></div>
+      </div>
+      <div>
+        <div class="sec-label">Clery Act Crime Summary</div>
+        <div class="card" id="cleryCard"><div class="status loading">Loading crime log…</div></div>
+      </div>
+    </div>
+    <div class="sec-label">Safety Posts from Reddit</div>
+    <div id="safetyPosts"><div class="status loading">Loading…</div></div>
+    <div style="margin-top:24px;background:linear-gradient(135deg,rgba(249,115,22,0.13),rgba(124,58,237,0.08));border:1px solid rgba(249,115,22,0.3);border-radius:var(--radius-lg);padding:var(--sp-xxl)">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <div style="background:var(--ob);color:#050508;font-size:13px;font-weight:700;letter-spacing:-0.10px;padding:4px 14px;border-radius:var(--radius-pill)">AI Chatbot</div>
+        <div style="font-size:20px;font-weight:540;letter-spacing:-0.26px;color:var(--txt)">Ask NiteGuide</div>
+      </div>
+      <div style="font-size:16px;font-weight:330;color:var(--txt2);margin-bottom:20px;letter-spacing:-0.14px">Ask about safe routes, crime trends, lighting, emergency contacts, and staying safe at night on campus.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
+        <button onclick="quickPrompt('niteguide','Is it safe to walk alone at night on campus?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(249,115,22,0.12);border:1px solid rgba(249,115,22,0.3);color:var(--ob);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(249,115,22,0.22)'" onmouseout="this.style.background='rgba(249,115,22,0.12)'">Safe to walk alone?</button>
+        <button onclick="quickPrompt('niteguide','What are the most common crimes on campus?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(249,115,22,0.12);border:1px solid rgba(249,115,22,0.3);color:var(--ob);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(249,115,22,0.22)'" onmouseout="this.style.background='rgba(249,115,22,0.12)'">Common crimes?</button>
+        <button onclick="quickPrompt('niteguide','What safety resources does the campus have?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(249,115,22,0.12);border:1px solid rgba(249,115,22,0.3);color:var(--ob);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(249,115,22,0.22)'" onmouseout="this.style.background='rgba(249,115,22,0.12)'">Safety resources?</button>
+      </div>
+      <div class="chat-wrap" style="border-color:rgba(249,115,22,0.3)">
+        <div class="chat-header orange" style="background:rgba(249,115,22,0.08)">NiteGuide AI <button class="clear-btn" onclick="clearChat('niteguide')">Clear chat</button></div>
+        <div class="chat-messages" id="msgs-niteguide"></div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="input-niteguide" rows="1" placeholder="Is it safe to walk to the dorms at midnight?" onkeydown="handleKey(event,'niteguide')"></textarea>
+          <button class="send-btn btn" style="background:var(--o);border-radius:var(--radius-pill)" id="send-niteguide" onclick="send('niteguide')">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STUDBUD ── -->
+  <div id="panel-studbud" class="panel">
+    <div class="panel-grid">
+      <div>
+        <div class="sec-label">Professor Lookup (Rate My Professor)</div>
+        <div class="card">
+          <div class="search-row">
+            <input type="text" id="profInput" placeholder="Professor last name…" onkeydown="if(event.key==='Enter')searchProf()">
+            <button class="btn pink" onclick="searchProf()">SEARCH</button>
+          </div>
+          <div id="profResults"><div class="status" style="padding:10px">Enter a professor name to search.</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="sec-label">Academic Calendar</div>
+        <div class="card" id="calCard"><div class="status loading">Loading calendar…</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-label">Academic Posts from Reddit</div>
+      <div id="acadPosts"></div>
+    </div>
+    <div style="margin-top:24px;background:linear-gradient(135deg,rgba(236,72,153,0.13),rgba(124,58,237,0.08));border:1px solid rgba(236,72,153,0.3);border-radius:var(--radius-lg);padding:var(--sp-xxl)">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <div style="background:var(--pkb);color:#050508;font-size:13px;font-weight:700;letter-spacing:-0.10px;padding:4px 14px;border-radius:var(--radius-pill)">AI Chatbot</div>
+        <div style="font-size:20px;font-weight:540;letter-spacing:-0.26px;color:var(--txt)">Ask Studbud</div>
+      </div>
+      <div style="font-size:16px;font-weight:330;color:var(--txt2);margin-bottom:20px;letter-spacing:-0.14px">Ask about professors, course difficulty, registration tips, deadlines, and academic advice.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
+        <button onclick="quickPrompt('studbud','Which professors are rated highest for this university?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(236,72,153,0.12);border:1px solid rgba(236,72,153,0.3);color:var(--pkb);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(236,72,153,0.22)'" onmouseout="this.style.background='rgba(236,72,153,0.12)'">Top rated profs?</button>
+        <button onclick="quickPrompt('studbud','What are upcoming academic deadlines?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(236,72,153,0.12);border:1px solid rgba(236,72,153,0.3);color:var(--pkb);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(236,72,153,0.22)'" onmouseout="this.style.background='rgba(236,72,153,0.12)'">Upcoming deadlines?</button>
+        <button onclick="quickPrompt('studbud','Tips for surviving finals week?')" style="font-size:14px;font-weight:480;letter-spacing:-0.10px;background:rgba(236,72,153,0.12);border:1px solid rgba(236,72,153,0.3);color:var(--pkb);padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(236,72,153,0.22)'" onmouseout="this.style.background='rgba(236,72,153,0.12)'">Finals tips?</button>
+      </div>
+      <div class="chat-wrap" style="border-color:rgba(236,72,153,0.3)">
+        <div class="chat-header pink" style="background:rgba(236,72,153,0.08)">Studbud AI <button class="clear-btn" onclick="clearChat('studbud')">Clear chat</button></div>
+        <div class="chat-messages" id="msgs-studbud"></div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="input-studbud" rows="1" placeholder="Should I take CMSC351 with Prof. Smith?" onkeydown="handleKey(event,'studbud')"></textarea>
+          <button class="send-btn btn pink" id="send-studbud" onclick="send('studbud')">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- #app -->
 
 <script>
-const UNI_NAMES = {
-  umd: 'University of Maryland',
-  osu: 'Ohio State University',
-  ncsu: 'NC State University',
-  purdue: 'Purdue University',
+// ════════════════════════════════════════
+// State
+// ════════════════════════════════════════
+let UNIS = [];
+let currentUni = null;
+let chatHistory = {insighter:[],navigatrix:[],nutrify:[],niteguide:[],studbud:[]};
+let agentContext = {insighter:'',navigatrix:'',nutrify:'',niteguide:'',studbud:''};
+let menuLocations = [];
+let activeLocation = 0;
+let loadedTabs = new Set();
+
+// ════════════════════════════════════════
+// Init
+// ════════════════════════════════════════
+(async function init(){
+  await checkOllama();
+  try{
+    const r = await fetch('/api/universities');
+    UNIS = await r.json();
+  }catch(e){console.warn('Could not load universities',e)}
+  setupSearch();
+})();
+
+async function checkOllama(){
+  return; // status dot removed from UI
+  try{
+    const r = await fetch('/api/ollama/status');
+    const d = await r.json();
+    document.getElementById('ollamaDot').className = 'ollama-dot' + (d.available?' ok':'');
+    document.getElementById('ollamaLabel').textContent = d.available ? 'AI Online' : 'AI Offline';
+  }catch(e){
+    document.getElementById('ollamaLabel').textContent = 'ollama offline';
+  }
+}
+
+// ════════════════════════════════════════
+// University Search
+// ════════════════════════════════════════
+function setupSearch(){
+  const inp = document.getElementById('uniInput');
+  const ac = document.getElementById('autocomplete');
+  inp.addEventListener('input', () => renderAC(inp.value.trim()));
+  inp.addEventListener('keydown', e => {
+    const items = ac.querySelectorAll('.ac-item');
+    const sel = ac.querySelector('.ac-item.selected');
+    if(e.key==='ArrowDown'){ e.preventDefault();
+      const next = sel ? sel.nextElementSibling : items[0];
+      if(next){ sel && sel.classList.remove('selected'); next.classList.add('selected'); }
+    } else if(e.key==='ArrowUp'){ e.preventDefault();
+      const prev = sel ? sel.previousElementSibling : null;
+      if(prev){ sel.classList.remove('selected'); prev.classList.add('selected'); }
+    } else if(e.key==='Enter'){ e.preventDefault();
+      const active = ac.querySelector('.ac-item.selected') || ac.querySelector('.ac-item');
+      if(active) active.click();
+    } else if(e.key==='Escape'){ ac.style.display='none'; }
+  });
+  document.addEventListener('click', e => { if(!e.target.closest('.search-wrap')) ac.style.display='none'; });
+}
+
+function renderAC(q){
+  const ac = document.getElementById('autocomplete');
+  if(q.length < 2){ ac.style.display='none'; return; }
+  const matches = UNIS.filter(u =>
+    u.name.toLowerCase().includes(q.toLowerCase()) ||
+    u.short.toLowerCase().includes(q.toLowerCase()) ||
+    u.city.toLowerCase().includes(q.toLowerCase())
+  ).slice(0,8);
+  if(!matches.length){ ac.style.display='none'; return; }
+  ac.innerHTML = matches.map(u => `
+    <div class="ac-item" onclick="selectUni('${u.id}')">
+      <div style="font-family:'Inter',sans-serif;font-size:16px;font-weight:480;letter-spacing:-0.10px">${esc(u.name)}</div>
+      <div class="ac-sub" style="font-family:'Inter',sans-serif;font-size:13px;font-weight:330;letter-spacing:-0.10px;text-transform:none">${esc(u.city)}, ${esc(u.state)}</div>
+    </div>`).join('');
+  ac.style.display='block';
+}
+
+function selectUni(id){
+  currentUni = UNIS.find(u => u.id === id);
+  if(!currentUni) return;
+  document.getElementById('autocomplete').style.display='none';
+  document.getElementById('uniInput').value = '';
+  document.getElementById('uniDisplayName').textContent = currentUni.name;
+  document.getElementById('uniDisplaySub').textContent = `${currentUni.city}, ${currentUni.state}`;
+  document.getElementById('landing').style.display='none';
+  document.getElementById('app').style.display='block';
+  loadedTabs.clear();
+  chatHistory = {insighter:[],navigatrix:[],nutrify:[],niteguide:[],studbud:[]};
+  agentContext = {insighter:'',navigatrix:'',nutrify:'',niteguide:'',studbud:''};
+  switchTab('insighter');
+}
+
+function resetToLanding(){
+  currentUni = null;
+  document.getElementById('landing').style.display='flex';
+  document.getElementById('app').style.display='none';
+}
+
+// ════════════════════════════════════════
+// Tab switching
+// ════════════════════════════════════════
+function switchTab(agent){
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.agent===agent));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id==='panel-'+agent));
+  if(!loadedTabs.has(agent)){
+    loadedTabs.add(agent);
+    loadAgent(agent);
+  }
+}
+
+async function loadAgent(agent){
+  if(!currentUni) return;
+  const id = currentUni.id;
+  try{
+    if(agent==='insighter') await loadInsighter(id);
+    if(agent==='navigatrix') await loadNavigatrix(id);
+    if(agent==='nutrify') await loadNutrify(id);
+    if(agent==='niteguide') await loadNiteguide(id);
+    if(agent==='studbud') await loadStudbud(id);
+  }catch(e){ console.error(agent, e); }
+}
+
+// ════════════════════════════════════════
+// INSIGHTER
+// ════════════════════════════════════════
+async function loadInsighter(uid){
+  const r = await fetch(`/api/insighter?university_id=${uid}`);
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  const d = await r.json();
+  agentContext.insighter = JSON.stringify({
+    university: d.university,
+    reddit_posts: d.reddit_posts,
+    niche_reviews: d.niche_reviews,
+    grievances: d.grievances,
+    testimonies: d.testimonies?.map(t=>({title:t.title,score:t.score,sentiment:t.sentiment})),
+    niche_raw: d.niche_raw?.map(r=>({text:r.text,category:r.category})),
+  });
+  renderSourceBadges(d.sources, d.reddit_posts, d.niche_reviews, d.news?.length);
+  renderGrievances(d.grievances);
+  renderTestimonies(d.testimonies);
+  renderNicheReviews(d.niche_raw);
+  renderNews(d.news);
+}
+
+function renderSourceBadges(){} // removed
+
+function cleanReviewText(text){
+  if(!text) return '';
+  return text
+    .replace(/submitted by\s*\/u\/\S+/gi, '')
+    .replace(/\/u\/\S+/g, '')
+    .replace(/\[link\]/gi, '')
+    .replace(/\[comments\]/gi, '')
+    .replace(/:\s*DA\b/gi, '')
+    .replace(/·\s*r\/\S+/g, '')
+    .replace(/r\/\S+/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function renderNicheReviews(reviews){
+  const el = document.getElementById('nicheReviews');
+  if(!el) return;
+  if(!reviews||!reviews.length){
+    el.innerHTML='<div class="status">No student reviews found.</div>';
+    return;
+  }
+  el.innerHTML = reviews.map(r=>{
+    const cleaned = cleanReviewText(r.text||'');
+    const censored = censorSlurs(cleaned);
+    return `
+    <div class="news-item" style="border-color:rgba(59,130,246,0.15)">
+      <div style="font-size:16px;font-weight:330;letter-spacing:-0.14px;line-height:1.45;color:var(--txt)">${esc(censored.slice(0,280))}${censored.length>280?'…':''}</div>
+      ${r.rating?`<div style="font-size:13px;color:var(--txt2);margin-top:6px">${'★'.repeat(Math.round(r.rating))}${'☆'.repeat(5-Math.round(r.rating))} ${r.rating}/5</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// Map vague category names to clear descriptive labels
+const CATEGORY_LABELS = {
+  'parking': 'Parking & Transportation',
+  'housing': 'Housing & Dorms',
+  'dining': 'Dining & Meal Plans',
+  'registration': 'Course Registration',
+  'safety': 'Campus Safety',
+  'wifi': 'IT & Internet Access',
+  'admin': 'Administration & Financial Aid',
 };
-function setUni(id) {
-  localStorage.setItem('trackademic_uni', id);
-  // update card hrefs with ?uni= param
-  document.querySelectorAll('.agent-card').forEach(c => {
-    const base = c.getAttribute('href').split('?')[0];
-    c.setAttribute('href', base + '?uni=' + id);
+
+function renderGrievances(list){
+  if(!list||!list.length){ document.getElementById('grievances').innerHTML='<div class="status">No data yet.</div>'; return; }
+  const max = Math.max(...list.map(g=>g.severity));
+  document.getElementById('grievances').innerHTML = `<div class="grievance-list">${list.map((g,i)=>{
+    const label = CATEGORY_LABELS[g.category] || g.category;
+    return `<div class="grievance-item" onclick="toggleGrv(this)">
+      <div class="grv-header">
+        <span class="grv-name">${i+1}. ${esc(label)}</span>
+        <span class="grv-count">${g.post_count} posts</span>
+      </div>
+      <div class="grv-bar"><div class="grv-fill" style="width:${max?Math.round(g.severity/max*100):0}%"></div></div>
+      <div class="grv-example">
+        <a href="${esc(g.example?.url||'#')}" target="_blank">"${esc(censorSlurs(g.example?.title||''))}"</a>
+        <span style="color:var(--txt2);font-size:.6rem"> · ▲${g.example?.score||0}</span>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function toggleGrv(el){ el.classList.toggle('open'); }
+
+// Slur list — words get replaced with asterisks
+const SLURS = ['nigger','nigga','faggot','retard','chink','spic','kike','wetback','cunt','dyke','tranny'];
+function censorSlurs(text){
+  if(!text) return '';
+  let out = text;
+  for(const w of SLURS){
+    const re = new RegExp(w, 'gi');
+    out = out.replace(re, m => m[0] + '*'.repeat(m.length-1));
+  }
+  return out;
+}
+
+function quickPrompt(agent, text){
+  const inp = document.getElementById('input-'+agent);
+  if(!inp) return;
+  inp.value = text;
+  send(agent);
+}
+
+function renderTestimonies(list){
+  if(!list||!list.length){ document.getElementById('testimonies-wrap').innerHTML='<div class="status">No posts found.</div>'; return; }
+  // Filter or censor posts with slurs in title
+  const filtered = list.map(t=>({...t, title: censorSlurs(t.title), excerpt: censorSlurs(t.excerpt||'')}));
+  document.getElementById('testimonies-wrap').innerHTML = `<div class="testimony-list">${filtered.map(t=>`
+    <div class="testimony">
+      <div class="t-title"><a href="${esc(t.url)}" target="_blank">${esc(t.title)}</a></div>
+      ${t.excerpt?`<div class="t-excerpt">${esc(t.excerpt)}</div>`:''}
+      <div class="t-meta">
+        <span class="score">▲ ${t.score.toLocaleString()}</span>
+        <span>💬 ${t.num_comments}</span>
+        <span class="sentiment-tag ${t.label==='negative'?'neg':t.label==='positive'?'pos':'neu'}">${t.label}</span>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function renderNews(news){
+  if(!news||!news.length){ document.getElementById('newsFeed').innerHTML='<div class="status">No news feeds configured.</div>'; return; }
+  document.getElementById('newsFeed').innerHTML = news.map(n=>`
+    <div class="news-item">
+      <div class="news-src">${esc(n.source||'NEWS')}</div>
+      <div class="news-title"><a href="${esc(n.url||n.link||'#')}" target="_blank">${esc(n.title)}</a></div>
+      <div class="news-date">${esc(n.published||'')}</div>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════
+// NAVIGATRIX
+// ════════════════════════════════════════
+async function loadNavigatrix(uid){
+  const r = await fetch(`/api/navigatrix?university_id=${uid}`);
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  const d = await r.json();
+  const u = currentUni;
+  agentContext.navigatrix = JSON.stringify({university:d.university, weather:d.weather, city:d.city, state:d.state});
+  renderWeather(d.weather, 'weatherCard');
+  renderTransitInfo(u);
+  renderParkingInfo(u);
+}
+
+function renderTransitInfo(u){
+  const el = document.getElementById('transitInfo');
+  if(!el) return;
+  const transitUrl = u?.transit_url;
+  const campusMap = u?.campus_map_url;
+  el.innerHTML = `
+    <div class="card-title blue">Campus Transit</div>
+    <div style="font-size:16px;font-weight:330;letter-spacing:-0.14px;line-height:1.6;color:var(--txt2);margin-bottom:16px">
+      Real-time bus and shuttle tracking is available through the Transit app — free to download and covers most campus systems.
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      ${transitUrl?`<a href="${esc(transitUrl)}" target="_blank" style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:var(--radius-md);color:var(--ab);font-size:15px;font-weight:480;letter-spacing:-0.10px;text-decoration:none">
+        <span style="font-size:18px">🚌</span> Official Campus Transit Page
+      </a>`:''}
+      ${campusMap?`<a href="${esc(campusMap)}" target="_blank" style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:var(--radius-md);color:var(--ab);font-size:15px;font-weight:480;letter-spacing:-0.10px;text-decoration:none">
+        <span style="font-size:18px">🗺️</span> Interactive Campus Map
+      </a>`:''}
+      <a href="https://transitapp.com" target="_blank" style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(59,130,246,0.05);border:1px solid rgba(59,130,246,0.15);border-radius:var(--radius-md);color:var(--txt2);font-size:15px;font-weight:480;letter-spacing:-0.10px;text-decoration:none">
+        <span style="font-size:18px">📱</span> Download Transit App — real-time bus tracking
+      </a>
+    </div>
+    ${!transitUrl&&!campusMap?`<div style="font-size:14px;color:var(--txt2);margin-top:12px">Ask the chatbot below about transit options for ${esc(u?.name||'your campus')}.</div>`:''}
+  `;
+}
+
+function renderParkingInfo(u){
+  const el = document.getElementById('parkingInfo');
+  if(!el) return;
+  const parkingUrl = u?.parking_url;
+  el.innerHTML = `
+    <div class="card-title blue">Parking</div>
+    <div style="font-size:16px;font-weight:330;letter-spacing:-0.14px;line-height:1.6;color:var(--txt2);margin-bottom:16px">
+      General rules: display your permit visibly, check for time-restricted zones, and note that most campus lots require a permit on weekdays 7am–5pm. Visitor parking is typically available in designated surface lots.
+    </div>
+    ${parkingUrl?`<a href="${esc(parkingUrl)}" target="_blank" style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:var(--radius-md);color:var(--ab);font-size:15px;font-weight:480;letter-spacing:-0.10px;text-decoration:none">
+      <span style="font-size:18px">🅿️</span> Official Parking & Transportation Website
+    </a>`:`<div style="font-size:14px;color:var(--txt2)">No parking page configured for this university. Ask the chatbot below for general guidance.</div>`}
+  `;
+}
+
+function renderWeather(w, elId){
+  const el = document.getElementById(elId);
+  if(!w){ el.innerHTML='<div class="status">Weather unavailable — NOAA NWS may not cover this area.</div>'; return; }
+  el.innerHTML = `
+    <div class="card-title ${elId==='nightWeatherCard'?'orange':'blue'}">// WEATHER · ${esc(w.source||'')}</div>
+    <div class="weather-big">${w.temp_f!=null?Math.round(w.temp_f)+'°F':'--'}</div>
+    <div class="weather-desc">${esc(w.description||'')}</div>
+    <div class="weather-stats">
+      <div class="ws"><span>${w.humidity!=null?w.humidity+'%':'--'}</span>Humidity</div>
+      <div class="ws"><span>${esc(String(w.wind_mph||'--'))} ${esc(w.wind_direction||'')}</span>Wind</div>
+      ${w.is_daytime===false?'<div class="ws"><span>🌙</span>Night</div>':''}
+      ${w.feels_like_f!=null?`<div class="ws"><span>${Math.round(w.feels_like_f)}°F</span>Feels Like</div>`:''}
+    </div>
+    ${(w.next_periods||[]).slice(0,3).length?`
+    <div style="margin-top:14px;border-top:1px solid var(--bdr);padding-top:10px">
+      ${(w.next_periods||[]).slice(0,3).map(p=>`
+        <div style="display:flex;justify-content:space-between;font-size:.7rem;padding:5px 0;border-bottom:1px solid rgba(59,130,246,0.06)">
+          <span style="color:var(--txt2)">${esc(p.name)}</span>
+          <span>${p.temp_f}°F · ${esc(p.forecast)}</span>
+        </div>`).join('')}
+    </div>`:''}`;
+}
+
+// renderTransitPosts replaced by renderTransitInfo/renderParkingInfo
+
+// ════════════════════════════════════════
+// NUTRIFY
+// ════════════════════════════════════════
+async function loadNutrify(uid){
+  const r = await fetch(`/api/nutrify?university_id=${uid}`);
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  const d = await r.json();
+  menuLocations = d.menus || [];
+  activeLocation = 0;
+  renderLocTabs();
+  renderMenu();
+  renderDiningPosts(d.dining_reddit);
+  agentContext.nutrify = JSON.stringify({
+    university:d.university,
+    locations:menuLocations.slice(0,2).map(l=>({name:l.name,
+      meals:Object.entries(l.menu?.meals||{}).reduce((a,[k,v])=>{a[k]=(v||[]).slice(0,5).map(i=>({name:i.name,cal:i.calories,protein:i.protein_g,vegan:i.vegan}));return a},{})}))
   });
 }
-(function init() {
-  const saved = localStorage.getItem('trackademic_uni') || 'umd';
-  document.getElementById('uniSelect').value = saved;
-  setUni(saved);
-})();
+
+function renderLocTabs(){
+  document.getElementById('locTabs').innerHTML = menuLocations.map((l,i)=>
+    `<div class="loc-tab ${i===activeLocation?'active':''}" onclick="selectLoc(${i})">${esc(l.name||'Location '+(i+1))}</div>`
+  ).join('');
+}
+
+function selectLoc(i){ activeLocation=i; renderLocTabs(); renderMenu(); }
+
+function renderMenu(){
+  const el = document.getElementById('menuContent');
+  if(!menuLocations.length){ el.innerHTML='<div class="status">No Nutrislice dining configured for this university.</div>'; return; }
+  const loc = menuLocations[activeLocation];
+  if(!loc?.menu?.meals){ el.innerHTML='<div class="status">No menu data for this location today.</div>'; return; }
+  const order = ['Breakfast','Brunch','Lunch','Dinner','Late Night'];
+  const keys = [...order.filter(k=>loc.menu.meals[k]),...Object.keys(loc.menu.meals).filter(k=>!order.includes(k))];
+  el.innerHTML = keys.map(meal=>{
+    const items = loc.menu.meals[meal]||[];
+    return `<div class="meal-section">
+      <div class="meal-label">${esc(meal)} · ${items.length} items</div>
+      <div class="food-grid">${items.slice(0,12).map(foodCard).join('')}</div>
+    </div>`;
+  }).join('') || '<div class="status">No items today.</div>';
+}
+
+function foodCard(i){
+  const flags = [
+    i.vegan?'<span class="flag">VEGAN</span>':'',
+    i.vegetarian&&!i.vegan?'<span class="flag">VEG</span>':'',
+    i.gluten_free?'<span class="flag">GF</span>':'',
+    ...(i.allergens||[]).slice(0,2).map(a=>`<span class="flag allergen">${esc(a)}</span>`)
+  ].filter(Boolean).join('');
+  return `<div class="food-card">
+    <div class="food-name">${esc(i.name)}</div>
+    ${(i.calories||i.protein_g)?`<div class="macros">
+      ${i.calories!=null?`<div class="mac"><span>${Math.round(i.calories)}</span><small>cal</small></div>`:''}
+      ${i.protein_g!=null?`<div class="mac"><span>${Math.round(i.protein_g)}g</span><small>protein</small></div>`:''}
+      ${i.carbs_g!=null?`<div class="mac"><span>${Math.round(i.carbs_g)}g</span><small>carbs</small></div>`:''}
+      ${i.fat_g!=null?`<div class="mac"><span>${Math.round(i.fat_g)}g</span><small>fat</small></div>`:''}
+    </div>`:''}
+    <div class="food-flags">${flags}</div>
+  </div>`;
+}
+
+function renderDiningPosts(posts){
+  const el = document.getElementById('diningPosts');
+  if(!posts||!posts.length){ el.innerHTML=''; return; }
+  el.innerHTML=`<div class="testimony-list">${posts.map(p=>`
+    <div class="testimony">
+      <div class="t-title"><a href="${esc(p.url)}" target="_blank">${esc(p.title)}</a></div>
+      <div class="t-meta"><span class="score">▲ ${p.score}</span><span>${esc(p.subreddit)}</span></div>
+    </div>`).join('')}</div>`;
+}
+
+// ════════════════════════════════════════
+// NITEGUIDE
+// ════════════════════════════════════════
+async function loadNiteguide(uid){
+  const r = await fetch(`/api/niteguide?university_id=${uid}`);
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  const d = await r.json();
+  agentContext.niteguide = JSON.stringify({university:d.university, weather:d.weather, clery_summary:d.clery, safety_posts:(d.safety_posts||[]).map(p=>p.title)});
+  renderWeather(d.weather,'nightWeatherCard');
+  renderClery(d.clery);
+  renderSafetyPosts(d.safety_posts);
+}
+
+function renderClery(clery){
+  const el = document.getElementById('cleryCard');
+  if(!clery||!clery.total_incidents){ el.innerHTML='<div class="card-title orange">// CLERY ACT</div><div class="status">No crime log data available for this university.</div>'; return; }
+  const types = Object.entries(clery.top_incident_types||{}).slice(0,6);
+  const max = Math.max(...types.map(([,v])=>v),1);
+  el.innerHTML = `
+    <div class="card-title orange">// CLERY ACT CRIME LOG</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+      <div><div style="font-size:2rem;font-weight:800;color:var(--ob)">${clery.total_incidents}</div><div style="font-size:.65rem;color:var(--txt2)">Total Incidents</div></div>
+      <div><div style="font-size:2rem;font-weight:800;color:${clery.recent_7_days>10?'#F87171':'#34D399'}">${clery.recent_7_days}</div><div style="font-size:.65rem;color:var(--txt2)">Last 7 Days</div></div>
+    </div>
+    ${types.map(([type,cnt])=>`
+      <div style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;font-size:.72rem;margin-bottom:3px"><span>${esc(type)}</span><span style="color:var(--ob)">${cnt}</span></div>
+        <div style="height:3px;background:rgba(249,115,22,0.1);border-radius:2px"><div style="height:100%;width:${Math.round(cnt/max*100)}%;background:var(--ob);border-radius:2px"></div></div>
+      </div>`).join('')}
+    <div style="font-size:.6rem;color:var(--txt2);margin-top:10px">Source: Clery Act public daily crime log</div>`;
+}
+
+function renderSafetyPosts(posts){
+  const el = document.getElementById('safetyPosts');
+  if(!posts||!posts.length){ el.innerHTML='<div class="status">No safety-related Reddit posts found.</div>'; return; }
+  el.innerHTML=`<div class="testimony-list">${posts.map(p=>`
+    <div class="testimony">
+      <div class="t-title"><a href="${esc(p.url)}" target="_blank">${esc(p.title)}</a></div>
+      <div class="t-meta"><span class="score">▲ ${p.score}</span><span>${esc(p.subreddit)}</span><span class="sentiment-tag ${p.label==='negative'?'neg':'neu'}">${p.label}</span></div>
+    </div>`).join('')}</div>`;
+}
+
+// ════════════════════════════════════════
+// STUDBUD
+// ════════════════════════════════════════
+async function loadStudbud(uid){
+  const r = await fetch(`/api/studbud?university_id=${uid}`);
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  const d = await r.json();
+  agentContext.studbud = JSON.stringify({university:d.university, academic_posts:(d.academic_posts||[]).map(p=>p.title)});
+  renderCalendar(d.calendar);
+  renderAcadPosts(d.academic_posts);
+}
+
+async function searchProf(){
+  const name = document.getElementById('profInput').value.trim();
+  if(!name||!currentUni) return;
+  document.getElementById('profResults').innerHTML='<div class="status loading">Searching Rate My Professor…</div>';
+  try{
+    const r = await fetch(`/api/studbud?university_id=${currentUni.id}&professor=${encodeURIComponent(name)}`);
+    const d = await r.json();
+    const profs = d.professor_ratings||[];
+    if(!profs.length){ document.getElementById('profResults').innerHTML='<div class="status">No professors found.</div>'; return; }
+    agentContext.studbud += JSON.stringify({professors:profs.slice(0,3).map(p=>({name:p.name,rating:p.avg_rating,difficulty:p.difficulty,tags:p.top_tags}))});
+    document.getElementById('profResults').innerHTML = profs.map((p,i)=>profCard(p,i)).join('');
+  }catch(e){
+    document.getElementById('profResults').innerHTML=`<div class="status error-msg">Error: ${esc(e.message)}</div>`;
+  }
+}
+
+function profCard(p,i){
+  const rc = p.avg_rating>=4.5?'r5':p.avg_rating>=3.5?'r4':p.avg_rating>=2.5?'r3':p.avg_rating>=1.5?'r2':'r1';
+  const wa = p.would_take_again_pct!=null?Math.round(p.would_take_again_pct)+'%':'—';
+  return `<div class="prof-card" id="prof-${i}" onclick="toggleProf(${i})">
+    <div class="prof-name">${esc(p.name)}</div>
+    <div class="prof-dept">${esc(p.department||'')}</div>
+    <div class="prof-stats">
+      <div class="ps"><span class="ps-val ${rc}">${p.avg_rating?.toFixed(1)||'—'}</span><span class="ps-lbl">RATING</span></div>
+      <div class="ps"><span class="ps-val" style="color:var(--txt2)">${p.difficulty?.toFixed(1)||'—'}</span><span class="ps-lbl">DIFFICULTY</span></div>
+      <div class="ps"><span class="ps-val" style="color:${parseInt(wa)>=70?'#34D399':'#FB923C'}">${wa}</span><span class="ps-lbl">TAKE AGAIN</span></div>
+      <div class="ps"><span class="ps-val" style="color:var(--txt2)">${(p.num_ratings||0).toLocaleString()}</span><span class="ps-lbl">RATINGS</span></div>
+    </div>
+    ${(p.top_tags||[]).length?`<div class="prof-tags">${p.top_tags.map(t=>`<span class="ptag">${esc(t)}</span>`).join('')}</div>`:''}
+    <div class="prof-reviews">
+      ${(p.recent_reviews||[]).slice(0,3).map(r=>`
+        <div class="review">
+          <div class="rev-meta">${r.course?esc(r.course)+' · ':''} Quality: ${r.quality||'?'}/5 · Diff: ${r.difficulty||'?'}/5 · ${esc(r.date?.slice(0,10)||'')}</div>
+          <div class="rev-text">${esc((r.comment||'').slice(0,250))}${(r.comment||'').length>250?'…':''}</div>
+        </div>`).join('')||'<div class="status" style="padding:8px">No reviews available.</div>'}
+    </div>
+  </div>`;
+}
+
+function toggleProf(i){ document.getElementById('prof-'+i)?.classList.toggle('open'); }
+
+function renderCalendar(cal){
+  const el = document.getElementById('calCard');
+  if(!cal){ el.innerHTML='<div class="card-title pink">// CALENDAR</div><div class="status">No academic calendar configured for this university.</div>'; return; }
+  const catColors={deadlines:'#F87171',exams:'#FB923C',holidays:'#34D399',registration:'#60A5FA'};
+  const catLabels={deadlines:'DEADLINES',exams:'EXAMS',holidays:'BREAKS',registration:'REGISTRATION'};
+  let html='<div class="card-title pink">// ACADEMIC CALENDAR</div>';
+  for(const[cat,label] of Object.entries(catLabels)){
+    const evs = (cal.by_category?.[cat]||[]).slice(0,4);
+    if(!evs.length) continue;
+    html+=`<div style="margin-bottom:14px"><div style="font-size:.6rem;color:${catColors[cat]};letter-spacing:2px;margin-bottom:6px">${label}</div>`;
+    html+=evs.map(e=>`<div class="event-row"><div class="ev-date">${esc(e.start)}</div><div class="ev-name">${esc(e.summary)}</div></div>`).join('');
+    html+='</div>';
+  }
+  el.innerHTML=html||'<div class="status">No upcoming events in next 60 days.</div>';
+}
+
+function renderAcadPosts(posts){
+  const el=document.getElementById('acadPosts');
+  if(!posts||!posts.length){el.innerHTML='';return;}
+  el.innerHTML=`<div class="testimony-list">${posts.map(p=>`
+    <div class="testimony">
+      <div class="t-title"><a href="${esc(p.url)}" target="_blank">${esc(p.title)}</a></div>
+      <div class="t-meta"><span class="score">▲ ${p.score}</span><span>${esc(p.subreddit)}</span></div>
+    </div>`).join('')}</div>`;
+}
+
+// ════════════════════════════════════════
+// CHAT — streaming via fetch ReadableStream
+// ════════════════════════════════════════
+async function send(agent){
+  const inp = document.getElementById('input-'+agent);
+  const msg = inp.value.trim();
+  if(!msg) return;
+  inp.value='';
+  appendMsg(agent,'user',msg);
+  const btn = document.getElementById('send-'+agent);
+  btn.disabled=true;
+
+  const el = appendMsg(agent,'assistant','thinking…');
+  el.classList.add('streaming');
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), 90000);
+  try{
+    // Trim context to avoid overflowing phi3:mini's 4096-token window
+    const ctx = (agentContext[agent]||'').slice(0,800);
+    const res = await fetch('/api/chat/stream',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({agent, message:msg, history:chatHistory[agent], context:ctx}),
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    const d = await res.json();
+    const reply = d.reply || '⚠ Empty response';
+    el.textContent = reply;
+    el.classList.remove('streaming');
+    chatHistory[agent].push({role:'user',content:msg});
+    chatHistory[agent].push({role:'assistant',content:reply});
+  }catch(e){
+    clearTimeout(timer);
+    el.textContent = e.name==='AbortError' ? '⚠ Response timed out (AI is slow on CPU — try again)' : '⚠ '+e.message;
+    el.classList.remove('streaming');
+  }
+  scrollChat(agent);
+  btn.disabled=false;
+}
+
+function appendMsg(agent,role,text){
+  const box = document.getElementById('msgs-'+agent);
+  const el = document.createElement('div');
+  el.className='msg '+role;
+  el.textContent=text;
+  box.appendChild(el);
+  scrollChat(agent);
+  return el;
+}
+
+function scrollChat(agent){
+  const box=document.getElementById('msgs-'+agent);
+  box.scrollTop=box.scrollHeight;
+}
+
+function clearChat(agent){
+  document.getElementById('msgs-'+agent).innerHTML='';
+  chatHistory[agent]=[];
+}
+
+function handleKey(e,agent){
+  if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send(agent); }
+}
+
+// ════════════════════════════════════════
+// Utils
+// ════════════════════════════════════════
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 </script>
 </body>
 </html>

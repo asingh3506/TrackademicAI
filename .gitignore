@@ -8,3 +8,6 @@ __pycache__/
 venv/
 canvas_data.txt
 extracted_files.json
+.claude/
+server_out.txt
+*.log
